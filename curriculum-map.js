@@ -397,13 +397,28 @@
         const ux = dx / length;
         const uy = dy / length;
         const pad = 10;
-        const tx = ux ? (b.width / 2 + pad) / Math.abs(ux) : Infinity;
-        const ty = uy ? (b.height / 2 + pad) / Math.abs(uy) : Infinity;
-        const trim = Math.min(Math.min(tx, ty), length);
-        const endX = bcx - ux * trim;
-        const endY = bcy - uy * trim;
+        // 両端ともカードの外周の少し手前で止める。起点側もカードの中心から
+        // 引くと線が起点カードの上を横切り、どのカードから出た線か分からない。
+        const trimEnd = Math.min(
+          Math.min(
+            ux ? (b.width / 2 + pad) / Math.abs(ux) : Infinity,
+            uy ? (b.height / 2 + pad) / Math.abs(uy) : Infinity,
+          ),
+          length,
+        );
+        const endX = bcx - ux * trimEnd;
+        const endY = bcy - uy * trimEnd;
+        const trimStart = Math.min(
+          Math.min(
+            ux ? (a.width / 2 + pad) / Math.abs(ux) : Infinity,
+            uy ? (a.height / 2 + pad) / Math.abs(uy) : Infinity,
+          ),
+          length - trimEnd,
+        );
+        const startX = acx + ux * trimStart;
+        const startY = acy + uy * trimStart;
         const line = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-        line.setAttribute('d', `M${acx},${acy} L${endX},${endY}`);
+        line.setAttribute('d', `M${startX},${startY} L${endX},${endY}`);
         line.setAttribute('stroke', relation.strength === 'strongly_recommended' ? '#b17b21' : '#427e85');
         line.setAttribute('stroke-width', '3');
         line.setAttribute('stroke-dasharray', '8 6');

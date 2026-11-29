@@ -144,8 +144,16 @@
         <span class="badge-item">${context.escapeHTML(data.quarter)}</span>
       </div>
       <div class="detail-sections">
-        <p><strong>科目区分:</strong> ${context.escapeHTML(data.method || '-')} ${data.remarks ? `(${context.escapeHTML(data.remarks)})` : ''}</p>
-        <p><strong>タグ:</strong> ${data.tag ? `#${context.escapeHTML(data.tag)}` : '-'}</p>
+        <!-- シミュレーター・マップ詳細と同じ3欄（分野／区分／授業方法（形式））に揃える。
+               分野＝タグ（必修・卒業プロジェクトは分野ではないため「―」）。 -->
+        ${(() => {
+          const isFieldTag = (tag) => Boolean(tag) && tag !== '必修' && tag !== '卒業プロジェクト';
+          return `
+        <p><strong>分野:</strong> ${context.escapeHTML(isFieldTag(data.tag) ? data.tag : '―')}</p>
+        <p><strong>区分:</strong> ${context.escapeHTML(data.category || '―')}</p>
+        <p><strong>授業方法（形式）:</strong> ${context.escapeHTML(data.method || '―')}</p>
+        ${data.remarks ? `<p><strong>備考:</strong> ${context.escapeHTML(data.remarks)}</p>` : ''}`;
+        })()}
         <p><strong>教員情報:</strong> ${displayTeacher}</p>
         <p class="evaluation"><strong>評価方法:</strong> ${context.escapeHTML(data.evaluation)}</p>
         ${safeSyllabusUrl ? `<p><a href="${context.escapeHTML(safeSyllabusUrl)}" target="_blank" rel="noopener noreferrer" class="syllabus-link" title="ZEN大学シラバスサイトの該当ページを開きます">ZEN大学シラバスで詳細を確認</a></p>` : ''}
@@ -226,6 +234,9 @@
    * renderAll や fetch 処理よりも前に定義する必要があります。
    */
   const renderPredefinedList = () => {
+    // 科目データの到着前は空配列を「0件」と描かせない。HTMLに仕込んだスケルトンと
+    // 「授業データを読み込み中…」の表示をそのまま使う（E項：読み込み中の誤表示）。
+    if (!context.state.coursesReady) return;
     context.predefinedList.innerHTML = '';
 
     const filtered = context.state.predefinedData.filter((item) => {
