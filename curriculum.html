@@ -22,8 +22,10 @@
       >
         <div id="map-world">
           <div id="map-background"></div>
-          <svg id="map-relations" aria-hidden="true"></svg>
           <div id="map-courses"></div>
+          <!-- 関係線はカードの前面に描く。カード背面だと長距離線が途中のカードの
+               下に隠れ、そのカードから出ているように見えて起点を誤認するため。 -->
+          <svg id="map-relations" aria-hidden="true"></svg>
         </div>
       </div>
       <header class="map-toolbar">
@@ -81,6 +83,34 @@
         <div id="map-search-results" hidden role="region" aria-label="検索結果"></div>
       </header>
       <output id="map-location" aria-label="表示中の領域"></output>
+      <!-- 矢印マーカー定義はメニュー（hidden）の外に置く。Chromiumでは display:none
+           サブツリー内のマーカーは、描画済みSVGからの参照でも描画されないため。 -->
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
+        <defs>
+          <marker
+            id="map-relation-arrow-normal"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0 L10 5 L0 10 Z" fill="#427e85"></path>
+          </marker>
+          <marker
+            id="map-relation-arrow-strong"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0 L10 5 L0 10 Z" fill="#b17b21"></path>
+          </marker>
+        </defs>
+      </svg>
       <nav id="map-menu" class="map-menu" hidden aria-label="マップメニュー">
         <h1>カリキュラムマップ</h1>
         <a href="feedback.html">ご意見・不具合報告</a>
@@ -115,32 +145,6 @@
             科目間の参考関係（前提→後継の向き）。どちらが前提かは科目詳細パネルの「前提科目／後継科目」で確認できます。
           </dd>
         </dl>
-        <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
-          <defs>
-            <marker
-              id="map-relation-arrow-normal"
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto-start-reverse"
-            >
-              <path d="M0 0 L10 5 L0 10 Z" fill="#427e85"></path>
-            </marker>
-            <marker
-              id="map-relation-arrow-strong"
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto-start-reverse"
-            >
-              <path d="M0 0 L10 5 L0 10 Z" fill="#b17b21"></path>
-            </marker>
-          </defs>
-        </svg>
         <p>
           列上部の「AP1〜AP4」の帯は、公式カリキュラム図（PDF）に描かれた区分帯の色と位置を再現したものです。APの各番号の意味は本サイトでは定義していません。
         </p>

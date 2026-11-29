@@ -179,6 +179,10 @@
   メインコンテナ: 画面全体を左右に分けるための親要素
   style.css の .main-container で flexbox を適用しています
 -->
+    <!-- 使い方表示ボタン（PC・タブレットはCSSで右下固定。モバイルではヘッダー直後の
+         フロー内に置き、スクロール中に固定ボタンがコンテンツに被らないようにする） -->
+    <button id="tutorial-btn" title="使い方">使い方</button>
+
     <main class="main-container">
       <!-- 左カラム: 検索機能と授業の選択リスト -->
       <section class="left-column" id="course-explorer" tabindex="-1">
@@ -684,9 +688,6 @@
       <p>本アプリの利用によって生じた損害について、開発者は一切の責任を負いません。</p>
       <p>Version Beta 0.1</p>
     </footer>
-
-    <!-- 使い方表示ボタン -->
-    <button id="tutorial-btn" title="使い方">使い方</button>
 
     <!-- スマートフォン用のページ上部への戻るボタン -->
     <button id="back-to-top-btn" type="button" aria-label="ページ上部へ戻る" title="ページ上部へ戻る">

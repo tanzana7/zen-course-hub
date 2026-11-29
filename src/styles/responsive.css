@@ -197,6 +197,8 @@
   }
 
   .right-column {
+    /* モバイルでは「使い方」ボタンをフロー内配置に変えたため、固定ボタンが
+       コンテンツに被ることはない。右列は従来どおり全文を流しで表示する。 */
     max-height: none;
     overflow-y: visible;
     /* 下端は右下の「使い方」ボタンの下に内容が回り込めるよう余白を確保
@@ -296,9 +298,11 @@
     box-sizing: border-box;
   }
 
+  /* モバイルでは「使い方」ボタンをヘッダー直後のフロー内に置く。右下固定のまま
+     だとスクロール中に削除ボタン等の行がボタンの下を通って隠れるため。 */
   #tutorial-btn {
-    right: 12px;
-    bottom: 14px;
+    position: static;
+    margin: 0 auto 12px;
     padding: 9px 14px;
     font-size: 15px;
   }
@@ -665,6 +669,8 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
 
   .right-column {
     order: 1 !important;
+    /* モバイルでは「使い方」ボタンをフロー内配置に変えたため、固定ボタンが
+       コンテンツに被ることはない。右列は従来どおり全文を流しで表示する。 */
     max-height: none !important;
     overflow-y: visible !important;
   }

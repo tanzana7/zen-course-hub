@@ -35,11 +35,12 @@ body {
      その高さより下に貼り付けることで、マイ履修の上部がヘッダーに隠れない。 */
   top: calc(var(--sticky-controls-height, 330px) + 20px);
   /* この要素は content-box なので max-height は padding を含まない。
-     下の padding-bottom 96px のうち元の 20px 分を除く 76px 分と、ページ最上部で
-     sticky 前の自然位置が貼り付き位置より下になる分（約24px）をさらに引き、
-     内容の最終行が右下の「使い方」ボタン（下端から約25px＋高さ約44px）
-     の下に回り込んで隠れないようにする。 */
-  max-height: calc(100vh - var(--sticky-controls-height, 330px) - 144px);
+     ボックス全体の下端を「貼り付き位置（H+20px）＋ボックス高さ」で
+     ビューポート下端から 124px の位置に止めるには、パディング合計
+     116px（上20px＋下96px）を含めて max-height から差し引く必要がある
+     （144pxでは足りず、下端が100vh-8pxまで伸びて右下の「使い方」ボタン
+     （下端から約25px＋高さ約44px）の下に内容が回り込んで隠れていた）。 */
+  max-height: calc(100vh - var(--sticky-controls-height, 330px) - 260px);
   overflow-y: auto; /* 科目が増えた場合にリスト内スクロールを可能にする */
   /* 下端は右下の「使い方」ボタンの下に内容が回り込めるよう余白を確保。 */
   background-color: #fff;
@@ -2455,6 +2456,8 @@ body.app-loading .top-credit-gauge .gauge-fill {
   }
 
   .right-column {
+    /* モバイルでは「使い方」ボタンをフロー内配置に変えたため、固定ボタンが
+       コンテンツに被ることはない。右列は従来どおり全文を流しで表示する。 */
     max-height: none;
     overflow-y: visible;
     /* 下端は右下の「使い方」ボタンの下に内容が回り込めるよう余白を確保
@@ -2554,9 +2557,11 @@ body.app-loading .top-credit-gauge .gauge-fill {
     box-sizing: border-box;
   }
 
+  /* モバイルでは「使い方」ボタンをヘッダー直後のフロー内に置く。右下固定のまま
+     だとスクロール中に削除ボタン等の行がボタンの下を通って隠れるため。 */
   #tutorial-btn {
-    right: 12px;
-    bottom: 14px;
+    position: static;
+    margin: 0 auto 12px;
     padding: 9px 14px;
     font-size: 15px;
   }
@@ -2923,6 +2928,8 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
 
   .right-column {
     order: 1 !important;
+    /* モバイルでは「使い方」ボタンをフロー内配置に変えたため、固定ボタンが
+       コンテンツに被ることはない。右列は従来どおり全文を流しで表示する。 */
     max-height: none !important;
     overflow-y: visible !important;
   }

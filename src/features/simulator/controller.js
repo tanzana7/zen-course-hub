@@ -393,6 +393,13 @@
 
     matches = context.sortCourses(matches, context.state.difficultySort, context.state.difficultyMap);
 
+    // 科目データの到着前は空配列を「0件」と見せない（E項：読み込み中の誤表示）。
+    if (isCourseDataLoading()) {
+      results.innerHTML =
+        '<p class="simulator-empty">科目データを読み込み中です。読み込みが終わると一覧が表示されます。</p>';
+      return;
+    }
+
     if (!matches.length) {
       const message =
         context.state.simulatorPaletteMode === 'scheduled'
