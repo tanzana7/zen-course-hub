@@ -12,6 +12,14 @@
 
   const PROMINENT_CARD_HEIGHT = 156;
 
+  // 導入科目帯は最上段で1行に並ぶ案内帯。年次帯より目立つようカードを大きくする
+  // （ただし最狭ビューポート375pxでもカード全体が収まる上限内に抑える）。
+  const INTRO_CARD_WIDTH = 368;
+
+  const INTRO_CARD_HEIGHT = 200;
+
+  const INTRO_ROW_Y = 178;
+
   const CARD_PITCH_X = 280;
 
   const CARD_PITCH_Y = 176;
@@ -56,7 +64,7 @@
       throw new Error('科目配置を確認できません');
     const sortBySource = (a, b) => a.y - b.y || a.x - b.x || a.courseId.localeCompare(b.courseId);
     const placed = [];
-    const put = (entry, x, y, region) => {
+    const put = (entry, x, y, region, size) => {
       const course = byId.get(entry.courseId);
       // Mandatory courses and the graduation project are the map's primary
       // wayfinding anchors. Their larger blocks make the official stage
@@ -67,8 +75,8 @@
         id: entry.courseId,
         x,
         y,
-        width: prominent ? PROMINENT_CARD_WIDTH : CARD_WIDTH,
-        height: prominent ? PROMINENT_CARD_HEIGHT : CARD_HEIGHT,
+        width: size?.width ?? (prominent ? PROMINENT_CARD_WIDTH : CARD_WIDTH),
+        height: size?.height ?? (prominent ? PROMINENT_CARD_HEIGHT : CARD_HEIGHT),
         prominence: prominent ? 'prominent' : 'standard',
         sourceX: entry.x,
         sourceY: entry.y,
@@ -78,16 +86,6 @@
         region,
       });
     };
-    const intro = entries.filter((entry) => entry.category === '導入科目').sort(sortBySource);
-    const introColumns = [...new Set(intro.map((entry) => entry.x))].sort((a, b) => a - b);
-    const introSlots = new Map();
-    intro.forEach((entry) => {
-      const column = introColumns.indexOf(entry.x);
-      const row = introSlots.get(column) || 0;
-      introSlots.set(column, row + 1);
-      put(entry, 84 + column * CARD_PITCH_X, 178 + row * CARD_PITCH_Y, 'intro');
-    });
-    const introHeight = 178 + Math.max(...introSlots.values(), 0) * CARD_PITCH_Y + 46;
     const gridEntries = entries.filter(
       (entry) => entry.category !== '導入科目' && entry.category !== '卒業プロジェクト',
     );
@@ -114,6 +112,20 @@
       nextX += field.width + 16;
     }
     const width = Math.max(nextX + 48, 1600);
+    // 導入科目帯はデータ上の順序を保ったまま1行の横並び。帯の幅全体を使って
+    // 等間隔に広げる（帯の右側に大寸な空白を作らない）。左端は年次帯の最初の
+    // カード列（fields[0].x + 18）に揃え、初期カメラでどの幅でも先頭カードが
+    // 切れないようにする。
+    const intro = entries.filter((entry) => entry.category === '導入科目').sort(sortBySource);
+    const introLeft = fields[0].x + 18;
+    const introStep = intro.length > 1 ? (width - 18 - introLeft - INTRO_CARD_WIDTH) / (intro.length - 1) : 0;
+    intro.forEach((entry, index) => {
+      put(entry, introLeft + index * introStep, INTRO_ROW_Y, 'intro', {
+        width: INTRO_CARD_WIDTH,
+        height: INTRO_CARD_HEIGHT,
+      });
+    });
+    const introHeight = INTRO_ROW_Y + Math.max(INTRO_CARD_HEIGHT, CARD_PITCH_Y) + 56;
     const years = [];
     let nextY = introHeight;
     for (let year = 1; year <= 4; year++) {
@@ -195,6 +207,8 @@
     // 約63pxなので、ワールド上端を画面上端から64pxに置く。
     const topOffset = 64;
     const target = { x: firstVisibleX + viewport.width / 2, y: firstYear.y + 350 };
+    // 導入科目帯は1行に広がるが、先頭カードは年次帯の最初のカード列と同じxに
+    // 置いているため、このカメラですべての幅で先頭カード全体が見える。
     return { scale: 1, x: viewport.width / 2 - target.x, y: topOffset };
   };
 
