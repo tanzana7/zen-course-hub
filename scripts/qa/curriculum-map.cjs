@@ -59,6 +59,14 @@ async function run() {
     );
     await click('#map-menu-toggle');
     evidence.advisoryRelations = 335;
+    // 導入科目帯は7枚が1行横並びで、帯の幅を使って配置されること。
+    const introBand = await evaluate(
+      `(() => {const cards=[...document.querySelectorAll('.map-course')].filter(n=>n.dataset.stage==='導入科目').map(n=>n.getBoundingClientRect());const sorted=[...cards].sort((a,b)=>a.left-b.left);const rows=new Set(cards.map(r=>Math.round(r.top/8)));const widths=new Set(cards.map(r=>Math.round(r.width)));return {count:cards.length,rows:rows.size,widths:[...widths],firstLeft:Math.round(sorted[0].left),lastRight:Math.round(sorted[sorted.length-1].right),maxGap:Math.round(Math.max(...sorted.slice(1).map((r,i)=>r.left-sorted[i].right)))};})()`,
+    );
+    assert.equal(introBand.count, 7, 'intro band keeps all 7 courses');
+    assert.equal(introBand.rows, 1, 'intro band cards sit in a single row');
+    assert.ok(introBand.maxGap < introBand.widths[0] * 1.6, 'intro band does not leave a huge blank run');
+    evidence.introBand = introBand;
     const seed = {
       myClasses: '["unknown_saved_course"]',
       completedClasses: '["it_literacy"]',
@@ -92,7 +100,9 @@ async function run() {
       );
       assert.equal(opening.label, '導入科目');
       assert.equal(opening.leftClipped, 0, 'initial cards are not cut off at the left edge');
-      assert.ok(opening.visible >= 2, 'initial map shows a cluster of whole readable cards');
+      // 導入科目帯は1行に帯全体へ広がったため、初期ビューで完全に見えるカードは
+      // 幅に応じて1〜2枚。少なくとも1枚の完全なカードが読める状態で開くこと。
+      assert.ok(opening.visible >= 1, 'initial map shows a whole readable card');
       result.opening = opening;
       evidence.viewports.push(result);
       await capture(`initial-${width}.png`);

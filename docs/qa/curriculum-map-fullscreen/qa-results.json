@@ -43,7 +43,7 @@
       "opening": {
         "label": "導入科目",
         "leftClipped": 0,
-        "visible": 5
+        "visible": 2
       }
     },
     {
@@ -66,7 +66,7 @@
       "opening": {
         "label": "導入科目",
         "leftClipped": 0,
-        "visible": 3
+        "visible": 2
       }
     },
     {
@@ -89,7 +89,7 @@
       "opening": {
         "label": "導入科目",
         "leftClipped": 0,
-        "visible": 2
+        "visible": 1
       }
     }
   ],
@@ -98,6 +98,16 @@
   "allCoursesReachable": 1100,
   "backToHub": "PASS",
   "advisoryRelations": 335,
+  "introBand": {
+    "count": 7,
+    "rows": 1,
+    "widths": [
+      368
+    ],
+    "firstLeft": 0,
+    "lastRight": 5800,
+    "maxGap": 537
+  },
   "menuSpec": "PASS",
   "toolbarLayout": "PASS",
   "pinch": "PASS",
