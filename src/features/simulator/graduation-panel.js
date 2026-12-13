@@ -65,7 +65,7 @@
         ${renderCourseLinks(current.selectedCourseIds, '修得済みの対象科目はありません')}
       </div>
       <div class="simulator-graduation-course-detail-section">
-        <strong>4年計画完了時</strong>
+        <strong>シミュレーター計画完了時</strong>
         ${renderCourseLinks(projected.selectedCourseIds, '計画に含まれる対象科目はありません')}
       </div>
       <div class="simulator-graduation-course-detail-section">
@@ -155,8 +155,8 @@
     summary.innerHTML = `
       <div class="simulator-graduation-progress">
         <div class="simulator-graduation-progress-head">
-          <span>4年計画完了時 ${projectedCredits} / ${target}単位</span>
-          <strong>${missingCredits > 0 ? `あと${missingCredits}単位` : '卒業要件単位を満たす見込み'}</strong>
+          <span>シミュレーター計画完了時 ${projectedCredits} / ${target}単位</span>
+          <strong>${missingCredits > 0 ? `卒業要件まであと${missingCredits}単位` : '卒業要件単位を満たす見込み'}</strong>
         </div>
         <small class="simulator-graduation-progress-note">現在の修得済み＋シミュレーターに配置した科目のみの合計です。未配置の科目は「計画チェック」の未配置の科目行を確認してください。</small>
         <div
@@ -165,7 +165,7 @@
           aria-valuemin="0"
           aria-valuemax="${target}"
           aria-valuenow="${projectedCredits}"
-          aria-label="4年計画完了時の卒業要件総単位の進捗"
+          aria-label="シミュレーター計画完了時の卒業要件総単位の進捗"
         >
           <div class="simulator-graduation-progress-fill" style="width: ${progressPct}%"></div>
         </div>
@@ -177,7 +177,7 @@
           <em>${currentAnalysis.satisfied ? '達成' : '未達'}</em>
         </div>
         <div class="simulator-graduation-status">
-          <strong>4年計画完了時</strong>
+          <strong>シミュレーター計画完了時</strong>
           <span>${totalValue(projectedAnalysis)}</span>
           <em>${projectedAnalysis.satisfied ? '要件充足見込み' : '不足あり'}</em>
         </div>
@@ -185,7 +185,7 @@
     context.renderGraduationAnalysis(currentAnalysis, projectedAnalysis, details, {
       completedLabel: '現在',
       completedDescription: '実際に修得済みの科目のみ',
-      plannedLabel: '4年計画完了時',
+      plannedLabel: 'シミュレーター計画完了時',
       plannedDescription: '修得済み＋シミュレーター計画',
       interactive: true,
     });

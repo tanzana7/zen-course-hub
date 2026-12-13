@@ -10,7 +10,7 @@ test('primary views share one navigation group and the simulator has no floating
   assert.match(navigation, /id="course-list-nav"[^>]*data-view="list"/);
   assert.match(navigation, /id="curriculum-tree-nav"[^>]*data-view="tree"/);
   assert.match(navigation, /id="simulator-btn"[^>]*data-view="simulator"/);
-  assert.match(navigation, /4年計画<\/span><span class="view-beta-badge"/);
+  assert.match(navigation, /4年シミュレーター<\/span><span class="view-beta-badge"/);
   assert.equal((index.match(/id="simulator-btn"/g) || []).length, 1);
   assert.doesNotMatch(index, /course-list-toolbar[\s\S]*?id="simulator-btn"/);
   assert.match(app, /syncPrimaryViewNavigation/);

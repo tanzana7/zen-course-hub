@@ -176,8 +176,11 @@
         const field = layout.fields.find(
           (region) => center.x >= region.x && center.x < region.x + region.width,
         );
-        doc.getElementById('map-location').textContent =
-          center.y < layout.introHeight
+        const showsWholeMap =
+          layout.width * camera.scale <= size().width && layout.height * camera.scale <= size().height;
+        doc.getElementById('map-location').textContent = showsWholeMap
+          ? '全体表示'
+          : center.y < layout.introHeight
             ? '導入科目'
             : center.y >= layout.projectY
               ? '卒業プロジェクト'

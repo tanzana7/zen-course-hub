@@ -74,7 +74,7 @@
 
         if (!prerequisitePlacement) {
           return {
-            message: `前提科目「${prerequisite.subject}」が未配置です`,
+            message: `前提科目「${prerequisite.subject}」がシミュレーター上に未配置です`,
             strengthLabel,
             strengthClass,
           };
@@ -90,7 +90,7 @@
         )
           return null;
         return {
-          message: `前提科目「${prerequisite.subject}」を先に配置してください`,
+          message: `前提科目「${prerequisite.subject}」をシミュレーター上で先に配置してください`,
           strengthLabel,
           strengthClass,
         };
@@ -159,7 +159,7 @@
             {
               type: 'info',
               label: '単位の進捗',
-              message: `計画合計 ${planCredits}単位 / 卒業要件 ${targetCredits}単位 · あと ${Math.max(0, targetCredits - planCredits)}単位`,
+              message: `シミュレーター配置分の合計 ${planCredits}単位 / 卒業要件 ${targetCredits}単位 · 配置分だけではあと ${Math.max(0, targetCredits - planCredits)}単位（未配置の履修済み・履修予定科目は含みません）`,
             },
           ]
         : [];
@@ -191,7 +191,12 @@
           {
             type: 'info',
             label: '未配置の科目',
-            message: `${unplacedCourses.map((course) => course.subject).join('、')}（${unplacedCourses.length}科目）`,
+            message: `${unplacedCourses
+              .map(
+                (course) =>
+                  `${course.subject}${context.state.completedClasses.has(course.id) ? '（履修済み・配置は任意）' : ''}`,
+              )
+              .join('、')}（${unplacedCourses.length}科目）`,
           },
         ]
       : [];

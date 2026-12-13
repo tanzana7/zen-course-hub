@@ -36,8 +36,8 @@
       <header class="app-title-row">
         <h1>ZEN履修登録Hub</h1>
         <a class="feedback-pill" href="feedback.html">ご意見・不具合報告</a>
-        <div class="top-credit-gauge" title="卒業要件の総単位進捗">
-          <span class="gauge-label">総単位</span>
+        <div class="top-credit-gauge" title="卒業要件の総単位進捗（履修予定込み）">
+          <span class="gauge-label">総単位（履修予定込み）</span>
           <span class="gauge-value"
             ><span id="top-earned-x">0</span>/<span id="top-earned-target">—</span></span
           >
@@ -71,7 +71,7 @@
             aria-pressed="false"
             hidden
           >
-            カリキュラムツリー
+            <span>カリキュラムマップ</span><span class="view-beta-badge" aria-hidden="true">β</span>
           </button>
           <button
             id="simulator-btn"
@@ -79,9 +79,9 @@
             type="button"
             data-view="simulator"
             aria-pressed="false"
-            aria-label="4年計画 β"
+            aria-label="4年シミュレーター β"
           >
-            <span>4年計画</span><span class="view-beta-badge" aria-hidden="true">β</span>
+            <span>4年シミュレーター</span><span class="view-beta-badge" aria-hidden="true">β</span>
           </button>
         </nav>
         <div class="filter-actions">
@@ -264,7 +264,7 @@
         >
           <div class="curriculum-tree-heading">
             <div>
-              <h2 id="curriculum-tree-title">カリキュラムツリー</h2>
+              <h2 id="curriculum-tree-title">カリキュラムマップ β</h2>
               <p class="curriculum-tree-note">
                 公式カリキュラムツリーの構図を参考にした非公式プレビューです。公式図の関係と履修上の前提条件は別物です。
               </p>
@@ -347,7 +347,7 @@
               class="curriculum-graph-scroll"
               id="curriculum-graph-scroll"
               tabindex="0"
-              aria-label="カリキュラムツリー図"
+              aria-label="カリキュラムマップ図"
             >
               <div class="curriculum-graph-viewport" id="curriculum-graph-viewport">
                 <div class="curriculum-graph" id="curriculum-graph">
@@ -385,7 +385,7 @@
         </div>
         <div id="my-enrollment-content" class="curriculum-enrollment-content">
           <div class="summary-box">
-            <div>取得単位：<span id="earned-credits">0</span></div>
+            <div>履修済み単位：<span id="earned-credits">0</span></div>
             <div>履修予定(科目)：<span id="registered-count">0</span></div>
             <div>履修予定(単位)：<span id="registered-credits">0</span></div>
           </div>

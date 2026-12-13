@@ -2525,6 +2525,8 @@ body.app-loading .top-credit-gauge .gauge-fill {
     margin-right: 0;
     box-sizing: border-box;
     white-space: nowrap;
+    padding: 6px 8px;
+    font-size: 0.85rem;
   }
 
   .class-detail {

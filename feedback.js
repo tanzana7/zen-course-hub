@@ -42,9 +42,15 @@
   // 科目指定なしで直接開いたときだけ、埋め方の案内を出す。
   // （フォームの構造・送信仕様は変更しない。表示のみ。）
   function showCourseHintWhenDirect() {
+    const hasCourse = Boolean(params.get('courseId') || params.get('courseName'));
     const hint = root.document.getElementById('feedback-course-hint');
-    if (!hint) return;
-    hint.hidden = Boolean(params.get('courseId') || params.get('courseName'));
+    if (hint) hint.hidden = hasCourse;
+    // 科目指定なしの直接アクセスでは、空の読み取り専用欄自体を隠す。
+    // フィールドはDOMに残すためNetlify Formsの構造・送信内容は変わらない。
+    for (const id of ['feedback-course-id-row', 'feedback-course-name-row']) {
+      const row = root.document.getElementById(id);
+      if (row) row.hidden = !hasCourse;
+    }
   }
 
   prefillCategory();
