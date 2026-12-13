@@ -15,7 +15,7 @@ test('curriculum tree source data keeps the expected course and relation counts'
   assert.equal(relations.length, 335);
   assert.equal(relations.filter((entry) => entry.strength === 'strongly_recommended').length, 21);
   assert.equal(relations.filter((entry) => entry.strength === 'recommended').length, 314);
-  assert.equal(difficulty.length, 104);
+  assert.equal(difficulty.length, 113);
 });
 
 test('curriculum relation direction is prerequisite to successor and has no invalid pairs', () => {
