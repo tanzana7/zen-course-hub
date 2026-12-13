@@ -222,7 +222,7 @@
       </section>
       ${placementIssueHtml}
       ${relationHtml}
-      ${placement ? `<button type="button" class="simulator-course-detail-remove" data-sim-detail-remove="${context.escapeHTML(course.id)}">4年計画から削除</button>` : ''}
+      ${placement ? `<button type="button" class="simulator-course-detail-remove" data-sim-detail-remove="${context.escapeHTML(course.id)}">シミュレーターから削除</button>` : ''}
     `;
     modal.hidden = false;
     modal.classList.add('is-active');

@@ -22,7 +22,6 @@
     filterRequirement: 'すべて表示',
     filterIntro: 'すべて表示',
     excludePixiv: false,
-    difficultySort: 'default',
   };
 
   const clearCourseFilters = () => {
@@ -32,7 +31,7 @@
     context.state.filterRequirement = 'すべて表示';
     context.state.filterIntro = 'すべて表示';
     context.state.filterSearch = '';
-    context.state.difficultySort = 'default';
+    // 並べ替え（difficultySort）は絞り込み条件ではないため解除対象にしない。
     context.state.excludePixiv = false;
     context.saveFilterPreferences({ excludePixiv: false });
 
@@ -51,7 +50,6 @@
     if (searchBar) searchBar.value = '';
     const excludePixiv = document.getElementById('exclude-pixiv-filter');
     if (excludePixiv) excludePixiv.checked = false;
-    context.syncCourseSortOptions();
     renderPredefinedList();
   };
 
@@ -342,7 +340,6 @@
       context.state.filterCategory !== '分野' ||
       context.state.filterRequirement !== 'すべて表示' ||
       context.state.filterIntro !== 'すべて表示' ||
-      context.state.difficultySort !== 'default' ||
       context.state.excludePixiv,
     );
 
@@ -353,7 +350,6 @@
       context.state.filterRequirement !== filterBaseline.filterRequirement,
       context.state.filterIntro !== filterBaseline.filterIntro,
       context.state.excludePixiv !== filterBaseline.excludePixiv,
-      context.state.difficultySort !== filterBaseline.difficultySort,
     ].filter(Boolean).length;
 
     const activeCountElement = document.getElementById('filter-active-count');
@@ -396,7 +392,7 @@
         ? '<button class="add-predefined current-state" disabled>履修予定 ✓</button>'
         : isCompleted
           ? '<button class="add-predefined">履修予定に戻す</button>'
-          : '<button class="add-predefined">追加</button>';
+          : '<button class="add-predefined">履修予定に追加</button>';
       const completeButton = isCompleted
         ? '<button class="complete-predefined current-state" disabled>履修済み ✓</button>'
         : isRegistered

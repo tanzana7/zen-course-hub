@@ -140,7 +140,7 @@ test('App uses the shared projection helper and separates current and four-year 
   const index = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   assert.match(app, /buildGraduationProjectionCourseIds/);
   assert.match(app, /getUnknownSimulatorCourseIds/);
-  assert.match(app, /plannedLabel: '4年計画完了時'/);
+  assert.match(app, /plannedLabel: 'シミュレーター計画完了時'/);
   assert.match(app, /completedLabel: '現在'/);
   assert.match(app, /修得済み＋シミュレーター計画/);
   assert.match(app, /data-sim-graduation-detail/);
