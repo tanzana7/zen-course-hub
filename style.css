@@ -3170,6 +3170,15 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  /* 一覧を下までスクロールした状態で開いても使えるよう、固定ヘッダーの
+     直下に貼り付ける（通常フローだと画面外の上部に開いて見えない）。
+     ヘッダー（z-index 1000）より下の層に置く。 */
+  position: sticky;
+  top: calc(var(--sticky-controls-height, 330px) + 8px);
+  z-index: 990;
+  max-height: calc(100vh - var(--sticky-controls-height, 330px) - 24px);
+  overflow-y: auto;
+  margin-bottom: 16px;
 }
 
 .filter-options-panel[hidden] {
@@ -3301,6 +3310,9 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
     grid-template-columns: 1fr;
     gap: 14px;
     padding: 12px;
+    /* この幅ではヘッダーが static なので、画面上端に貼り付ける。 */
+    top: 8px;
+    max-height: calc(100vh - 16px);
   }
 
   .filter-options-grid {

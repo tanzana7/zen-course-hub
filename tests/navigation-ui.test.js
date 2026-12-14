@@ -24,3 +24,9 @@ test('filter panel stays open for clicks inside the panel itself', () => {
   assert.match(app, /!event\.target\.closest\('#filter-options-panel'\)/);
   assert.match(app, /!event\.target\.closest\('#filter-options-toggle'\)/);
 });
+
+test('filter panel sticks below the header so it is usable from any scroll position', () => {
+  const css = fs.readFileSync('src/styles/navigation.css', 'utf8');
+  assert.match(css, /\.filter-options-panel \{[^}]*position: sticky;/s);
+  assert.match(css, /\.filter-options-panel \{[^}]*top: calc\(var\(--sticky-controls-height/s);
+});
