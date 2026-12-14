@@ -16,3 +16,11 @@ test('primary views share one navigation group and the simulator has no floating
   assert.match(app, /syncPrimaryViewNavigation/);
   assert.match(app, /course-list-nav.*?setMode\(false\)/s);
 });
+
+test('filter panel stays open for clicks inside the panel itself', () => {
+  // パネルは .input-area の外にあるため、外側クリック判定から
+  // パネル内・トグルボタンのクリックを除外しないと、select を
+  // 触った瞬間にパネルが閉じてしまう（2026-12-14 バグ報告）。
+  assert.match(app, /!event\.target\.closest\('#filter-options-panel'\)/);
+  assert.match(app, /!event\.target\.closest\('#filter-options-toggle'\)/);
+});

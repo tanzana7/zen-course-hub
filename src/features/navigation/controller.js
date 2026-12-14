@@ -285,6 +285,8 @@
       document.addEventListener('click', (event) => {
         if (
           !filterPanel.hidden &&
+          !event.target.closest('#filter-options-panel') &&
+          !event.target.closest('#filter-options-toggle') &&
           !event.target.closest('.input-area') &&
           !event.target.closest('.related-course-link') &&
           !event.target.closest('.related-course-detail-host') &&
