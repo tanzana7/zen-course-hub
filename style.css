@@ -2354,26 +2354,27 @@ body.app-loading .top-credit-gauge .gauge-fill {
   background-color: #0056b3;
 }
 
-/* 初回オンボーディング（1年次必修一括追加） */
+/* 初回オンボーディング（必修＋選択必修の絞り込み導線） */
 .onboarding-quickstart {
-  margin: 0 0 16px;
-  padding: 14px 16px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
   border: 1px solid #bfdbfe;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #eff6ff;
 }
 
-.onboarding-quickstart-head {
+.onboarding-quickstart-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
-.onboarding-quickstart-head h3 {
-  margin: 0;
-  font-size: 0.98rem;
-  color: #1e3a8a;
+.onboarding-quickstart-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .onboarding-dismiss-btn {
@@ -2382,26 +2383,27 @@ body.app-loading .top-credit-gauge .gauge-fill {
   color: #475569;
   font-size: 1.1rem;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 4px 6px;
   line-height: 1;
 }
 
 .onboarding-quickstart-desc {
-  margin: 6px 0 12px;
-  font-size: 0.86rem;
+  margin: 0;
+  font-size: 0.85rem;
   color: #334155;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .onboarding-add-btn {
-  padding: 8px 14px;
+  padding: 7px 12px;
   border: 1px solid #2563eb;
   border-radius: 6px;
   background: #2563eb;
   color: #fff;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .onboarding-add-btn:hover {

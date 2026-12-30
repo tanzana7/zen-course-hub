@@ -263,7 +263,10 @@
       })();
 
       const matchRequirement =
-        context.state.filterRequirement === 'すべて表示' || item.category === context.state.filterRequirement;
+        context.state.filterRequirement === 'すべて表示' ||
+        (context.state.filterRequirement === '必修・選択必修'
+          ? item.category === '必修' || item.category === '選択必修'
+          : item.category === context.state.filterRequirement);
 
       const multilingualConfig = context.state.graduationDefinition?.requirements?.multilingualInformation;
       const multilingualItIds =

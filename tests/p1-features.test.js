@@ -245,12 +245,19 @@ test('P1-3: catalog lazily populates detail markup and syncCatalogItemStates upd
   }
 });
 
-test('P1-1 & P1-3: bulk onboarding commits atomically and renderList skips simulator projection when modal is inactive', () => {
+test('P1-1 & P1-3: onboarding filter button triggers filter + GA4 event and renderList skips simulator projection when modal is inactive', () => {
   const prevDocument = global.document;
   const prevWindow = global.window;
+  const prevGtag = globalThis.gtag;
   const simulatorModal = createMockElement(); // not .is-active
+  const filterBtn = createMockElement();
+  const dismissBtn = createMockElement();
+  const onboardingSection = createMockElement({ hidden: true });
   const elements = new Map([
     ['simulator-modal', simulatorModal],
+    ['onboarding-quickstart', onboardingSection],
+    ['onboarding-filter-required-btn', filterBtn],
+    ['onboarding-dismiss-btn', dismissBtn],
     ['earned-credits', createMockElement()],
     ['registered-count', createMockElement()],
     ['registered-credits', createMockElement()],
@@ -261,6 +268,8 @@ test('P1-1 & P1-3: bulk onboarding commits atomically and renderList skips simul
     getElementById: (id) => elements.get(id) || null,
     createElement: () => createMockElement({ querySelector: () => createMockElement() }),
   };
+  const gaCalls = [];
+  globalThis.gtag = (type, name, params) => gaCalls.push({ type, name, params });
 
   try {
     const values = new Map();
@@ -278,7 +287,7 @@ test('P1-1 & P1-3: bulk onboarding commits atomically and renderList skips simul
       storageIssues: [],
     };
     let projectionCalls = 0;
-    let renderAllCalls = 0;
+    let filterApplied = false;
     const enrollment = createEnrollmentController({
       enrollmentRules,
       list: createMockElement(),
@@ -293,6 +302,9 @@ test('P1-1 & P1-3: bulk onboarding commits atomically and renderList skips simul
       qualityUtils,
       state,
       escapeHTML: qualityUtils.escapeHTML,
+      applyRequiredOnboardingFilter() {
+        filterApplied = true;
+      },
       renderSimulatorGraduationProjection: () => {
         projectionCalls += 1;
       },
@@ -301,21 +313,127 @@ test('P1-1 & P1-3: bulk onboarding commits atomically and renderList skips simul
       calculateCredits: () => ({ valid: false }),
       renderGraduationGauge() {},
       renderGraduationAnalysis() {},
-      renderAll: () => {
-        renderAllCalls += 1;
-      },
+      renderAll() {},
     });
 
-    assert.equal(enrollment.commitBulkRegister(['academic_literacy', 'it_literacy']), true);
-    assert.deepEqual([...state.registeredClasses], ['academic_literacy', 'it_literacy']);
-    assert.equal(renderAllCalls, 1);
-
+    enrollment.setupOnboardingQuickstart();
     enrollment.renderList();
+    assert.equal(onboardingSection.hidden, false);
     assert.equal(projectionCalls, 0);
+
+    filterBtn._listeners.get('click')();
+    assert.equal(filterApplied, true);
+    assert.deepEqual(gaCalls, [
+      {
+        type: 'event',
+        name: 'onboarding_filter_required_all',
+        params: { filter_value: '必修・選択必修' },
+      },
+    ]);
+
+    dismissBtn._listeners.get('click')();
+    assert.equal(onboardingSection.hidden, true);
 
     simulatorModal.classList.add('is-active');
     enrollment.renderList();
     assert.equal(projectionCalls, 1);
+  } finally {
+    global.document = prevDocument;
+    global.window = prevWindow;
+    if (prevGtag === undefined) delete globalThis.gtag;
+    else globalThis.gtag = prevGtag;
+  }
+});
+
+test('P1-1: catalog requirement filter supports combined 必修・選択必修 mode', () => {
+  const prevDocument = global.document;
+  const prevWindow = global.window;
+  const appended = [];
+  const predefinedList = createMockElement({
+    appendChild: (node) => appended.push(node),
+  });
+  const elements = new Map([
+    ['filter-active-count', createMockElement()],
+    ['search-count', createMockElement()],
+    ['clear-course-filters', createMockElement()],
+  ]);
+  global.document = {
+    addEventListener() {},
+    getElementById: (id) => elements.get(id) || null,
+    createElement: () =>
+      createMockElement({
+        querySelector: () => createMockElement(),
+        querySelectorAll: () => [],
+      }),
+  };
+  global.window = { ZenExam: { detail: () => '' } };
+
+  try {
+    const sample = [
+      {
+        id: 'req_1',
+        subject: '必修科目A',
+        teacher: 'T',
+        credits: 2,
+        year: '1年次',
+        category: '必修',
+        quarter: '1Q',
+        tag: '必修',
+      },
+      {
+        id: 'elec_req_1',
+        subject: '選択必修科目B',
+        teacher: 'T',
+        credits: 2,
+        year: '1年次',
+        category: '選択必修',
+        quarter: '1Q',
+        tag: '情報',
+      },
+      {
+        id: 'elec_1',
+        subject: '選択科目C',
+        teacher: 'T',
+        credits: 2,
+        year: '1年次',
+        category: '選択',
+        quarter: '1Q',
+        tag: '情報',
+      },
+    ];
+    const state = {
+      coursesReady: true,
+      predefinedData: sample,
+      coursesMap: new Map(sample.map((c) => [c.id, c])),
+      registeredClasses: new Set(),
+      completedClasses: new Set(),
+      difficultyMap: new Map(),
+      relationsMap: new Map(),
+      graduationDefinition,
+      filterYear: 'すべて表示',
+      filterQuarter: 'すべて表示',
+      filterCategory: '分野',
+      filterRequirement: '必修・選択必修',
+      filterSearch: '',
+      difficultySort: 'default',
+      excludePixiv: false,
+    };
+    const catalog = createCatalogController({
+      predefinedList,
+      relatedCourseDetailHost: null,
+      sortCourses: courseSorting.sortCourses,
+      state,
+      escapeHTML: qualityUtils.escapeHTML,
+      sanitizeExternalUrl: qualityUtils.sanitizeExternalUrl,
+      syncCourseSortOptions() {},
+      saveFilterPreferences() {},
+      commitStateChange() {},
+    });
+    catalog.renderPredefinedList();
+    assert.deepEqual(
+      appended.map((node) => node.dataset.courseId),
+      ['req_1', 'elec_req_1'],
+    );
   } finally {
     global.document = prevDocument;
     global.window = prevWindow;
@@ -326,7 +444,10 @@ test('GA4 trackEvent safely no-ops without gtag and forwards sanitized metadata 
   const prevGtag = globalThis.gtag;
   try {
     delete globalThis.gtag;
-    assert.equal(qualityUtils.trackEvent('onboarding_bulk_register', { course_count: 5 }), false);
+    assert.equal(
+      qualityUtils.trackEvent('onboarding_filter_required_all', { filter_value: '必修・選択必修' }),
+      false,
+    );
 
     const calls = [];
     globalThis.gtag = (type, name, params) => calls.push({ type, name, params });

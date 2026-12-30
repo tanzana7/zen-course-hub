@@ -128,45 +128,6 @@
 
   let onboardingDismissed = false;
 
-  const getFirstYearRequiredCourses = () => {
-    const courses = Array.isArray(context.state.predefinedData) ? context.state.predefinedData : [];
-    const introIds = new Set(context.state.graduationDefinition?.requirements?.introduction?.courseIds || []);
-    const firstYearRequired = courses.filter(
-      (course) => course && course.year === '1年次' && course.category === '必修',
-    );
-    if (!introIds.size) return firstYearRequired;
-    return firstYearRequired.sort((a, b) => Number(introIds.has(b.id)) - Number(introIds.has(a.id)));
-  };
-
-  const commitBulkRegister = (courseIds) => {
-    if (!Array.isArray(courseIds) || !courseIds.length) return false;
-    const nextRegistered = new Set(context.state.registeredClasses);
-    const nextCompleted = new Set(context.state.completedClasses);
-    let changed = false;
-    for (const id of courseIds) {
-      if (typeof id !== 'string' || !id.trim()) continue;
-      if (nextCompleted.has(id)) nextCompleted.delete(id);
-      if (!nextRegistered.has(id)) {
-        nextRegistered.add(id);
-        changed = true;
-      }
-    }
-    if (!changed) return true;
-    const result = saveState(nextRegistered, nextCompleted);
-    if (!result.saved) {
-      showStorageWarning(
-        result.rollbackSucceeded === false
-          ? '履修データの保存状態を確認できません。再読み込みして確認してください。'
-          : '履修データを保存できませんでした。変更は確定していません。',
-      );
-      return false;
-    }
-    context.state.registeredClasses = nextRegistered;
-    context.state.completedClasses = nextCompleted;
-    context.renderAll();
-    return true;
-  };
-
   const renderOnboardingQuickstart = () => {
     if (typeof document === 'undefined') return;
     const section = document.getElementById('onboarding-quickstart');
@@ -177,36 +138,18 @@
       section.hidden = true;
       return;
     }
-    const targetCourses = getFirstYearRequiredCourses();
-    if (!targetCourses.length) {
-      section.hidden = true;
-      return;
-    }
-    const totalCredits = context.sumCredits(targetCourses);
-    const desc = document.getElementById('onboarding-quickstart-desc');
-    const addBtn = document.getElementById('onboarding-add-required-btn');
-    if (desc) {
-      desc.textContent = `まずは1年次の必修科目（${targetCourses.length}科目・計${totalCredits}単位）をまとめて「履修予定」に登録して始められます。後から個別に変更・削除できます。`;
-    }
-    if (addBtn) {
-      addBtn.textContent = `1年次必修（${targetCourses.length}科目・${totalCredits}単位）をまとめて追加`;
-    }
     section.hidden = false;
   };
 
   const setupOnboardingQuickstart = () => {
     if (typeof document === 'undefined') return;
-    const addBtn = document.getElementById('onboarding-add-required-btn');
+    const filterBtn = document.getElementById('onboarding-filter-required-btn');
     const dismissBtn = document.getElementById('onboarding-dismiss-btn');
-    addBtn?.addEventListener('click', () => {
-      const targetIds = getFirstYearRequiredCourses().map((course) => course.id);
-      if (commitBulkRegister(targetIds)) {
-        context.qualityUtils?.trackEvent?.('onboarding_bulk_register', {
-          course_count: targetIds.length,
-        });
-        onboardingDismissed = true;
-        renderOnboardingQuickstart();
-      }
+    filterBtn?.addEventListener('click', () => {
+      context.applyRequiredOnboardingFilter?.();
+      context.qualityUtils?.trackEvent?.('onboarding_filter_required_all', {
+        filter_value: '必修・選択必修',
+      });
     });
     dismissBtn?.addEventListener('click', () => {
       onboardingDismissed = true;
@@ -431,7 +374,6 @@
   return {
     updateStorageWarning,
     commitStateChange,
-    commitBulkRegister,
     cleanupState,
     renderList,
     setupOnboardingQuickstart,

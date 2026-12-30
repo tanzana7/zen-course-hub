@@ -237,6 +237,17 @@ async function initializeHub() {
     get saveImportedSimulatorPlan() {
       return saveSimulatorPlan;
     },
+    applyRequiredOnboardingFilter() {
+      state.filterRequirement = '必修・選択必修';
+      const reqSelect = document.getElementById('requirement-filter');
+      if (reqSelect) reqSelect.value = '必修・選択必修';
+      saveFilterPreferences();
+      renderPredefinedList();
+      document.getElementById('predefined-classes-list')?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    },
     get renderSimulatorGraduationProjection() {
       return renderSimulatorGraduationProjection;
     },

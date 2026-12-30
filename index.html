@@ -154,6 +154,7 @@
             >必修区分
             <select id="requirement-filter">
               <option value="すべて表示">すべて表示</option>
+              <option value="必修・選択必修">必修・選択必修</option>
               <option value="必修">必修</option>
               <option value="選択必修">選択必修</option>
             </select>
@@ -202,22 +203,23 @@
           hidden
           aria-label="はじめての履修登録"
         >
-          <div class="onboarding-quickstart-head">
-            <h3>はじめての方へ：1年次必修をまとめて追加</h3>
-            <button
-              type="button"
-              id="onboarding-dismiss-btn"
-              class="onboarding-dismiss-btn"
-              aria-label="案内を閉じる"
-            >
-              ×
-            </button>
-          </div>
-          <p id="onboarding-quickstart-desc" class="onboarding-quickstart-desc"></p>
-          <div class="onboarding-quickstart-actions">
-            <button type="button" id="onboarding-add-required-btn" class="onboarding-add-btn">
-              1年次必修をまとめて履修予定に追加
-            </button>
+          <div class="onboarding-quickstart-row">
+            <p id="onboarding-quickstart-desc" class="onboarding-quickstart-desc">
+              まずは必修・選択必修の科目だけに絞って確認できます
+            </p>
+            <div class="onboarding-quickstart-actions">
+              <button type="button" id="onboarding-filter-required-btn" class="onboarding-add-btn">
+                必修＋選択必修に絞り込む
+              </button>
+              <button
+                type="button"
+                id="onboarding-dismiss-btn"
+                class="onboarding-dismiss-btn"
+                aria-label="案内を閉じる"
+              >
+                ×
+              </button>
+            </div>
           </div>
         </section>
         <section
