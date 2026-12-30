@@ -213,6 +213,220 @@
     };
   };
 
+  const buildExportPayload = ({ registeredIds, completedIds, simulatorPlan }) => {
+    const registered = normalizeIdArray(Array.from(registeredIds || []));
+    const completed = normalizeIdArray(Array.from(completedIds || []));
+    const placements = Array.isArray(simulatorPlan?.placements)
+      ? simulatorPlan.placements
+          .filter(
+            (item) =>
+              item &&
+              typeof item.courseId === 'string' &&
+              item.courseId.trim() &&
+              Number.isInteger(item.year) &&
+              item.year >= 1 &&
+              item.year <= 4 &&
+              Number.isInteger(item.selectedQuarter) &&
+              item.selectedQuarter >= 1 &&
+              item.selectedQuarter <= 4,
+          )
+          .map((item) => ({
+            courseId: item.courseId.trim(),
+            year: item.year,
+            selectedQuarter: item.selectedQuarter,
+          }))
+      : [];
+    return {
+      schemaVersion: CURRENT_STORAGE_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      enrollment: {
+        myClasses: registered.valid ? registered.ids : [],
+        completedClasses: completed.valid ? completed.ids : [],
+      },
+      simulatorPlan: {
+        version: 1,
+        placements,
+      },
+    };
+  };
+
+  const parseImportPayload = (rawJson) => {
+    if (typeof rawJson !== 'string' || !rawJson.trim()) {
+      return { valid: false, error: 'インポートするデータが空です。' };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch (_error) {
+      return { valid: false, error: 'JSONの形式が正しくありません。' };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { valid: false, error: 'インポートデータの形式が不正です。' };
+    }
+    if (
+      parsed.schemaVersion !== undefined &&
+      (!Number.isInteger(parsed.schemaVersion) ||
+        parsed.schemaVersion < 1 ||
+        parsed.schemaVersion > CURRENT_STORAGE_SCHEMA_VERSION)
+    ) {
+      return { valid: false, error: '対応していないデータバージョンです。' };
+    }
+
+    const enrollmentObj =
+      parsed.enrollment && typeof parsed.enrollment === 'object' ? parsed.enrollment : parsed;
+    const rawRegistered = enrollmentObj.myClasses;
+    const rawCompleted = enrollmentObj.completedClasses;
+    const registered =
+      rawRegistered === undefined ? { valid: true, ids: [] } : normalizeIdArray(rawRegistered);
+    const completed = rawCompleted === undefined ? { valid: true, ids: [] } : normalizeIdArray(rawCompleted);
+    if (!registered.valid || !completed.valid) {
+      return { valid: false, error: '履修データの形式が不正です。' };
+    }
+    if (rawRegistered === undefined && rawCompleted === undefined && parsed.simulatorPlan === undefined) {
+      return { valid: false, error: '履修データまたは4年計画が見つかりません。' };
+    }
+
+    const registeredSet = new Set(registered.ids);
+    const deduplicatedCompleted = completed.ids.filter((id) => !registeredSet.has(id));
+
+    let simulatorPlan = null;
+    if (parsed.simulatorPlan !== undefined) {
+      const plan = parsed.simulatorPlan;
+      if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+        return { valid: false, error: '4年計画データの形式が不正です。' };
+      }
+      if (plan.version !== undefined && (!Number.isInteger(plan.version) || plan.version !== 1)) {
+        return { valid: false, error: '対応していない4年計画バージョンです。' };
+      }
+      if (!Array.isArray(plan.placements)) {
+        return { valid: false, error: '4年計画の配置配列が不正です。' };
+      }
+      const seenCourseIds = new Set();
+      const placements = [];
+      for (const item of plan.placements) {
+        if (!item || typeof item !== 'object') {
+          return { valid: false, error: '4年計画の配置データに不正な項目があります。' };
+        }
+        const courseId = typeof item.courseId === 'string' ? item.courseId.trim() : '';
+        const year = Number(item.year);
+        const selectedQuarter = Number(item.selectedQuarter ?? item.startQuarter ?? item.quarter);
+        if (
+          !courseId ||
+          !Number.isInteger(year) ||
+          year < 1 ||
+          year > 4 ||
+          !Number.isInteger(selectedQuarter) ||
+          selectedQuarter < 1 ||
+          selectedQuarter > 4
+        ) {
+          return { valid: false, error: '4年計画の年次・クォーター情報が不正です。' };
+        }
+        if (!seenCourseIds.has(courseId)) {
+          seenCourseIds.add(courseId);
+          placements.push({ courseId, year, selectedQuarter });
+        }
+      }
+      simulatorPlan = { version: 1, placements };
+    }
+
+    return {
+      valid: true,
+      data: {
+        registeredIds: registered.ids,
+        completedIds: deduplicatedCompleted,
+        simulatorPlan,
+      },
+    };
+  };
+
+  const encodeSharePlan = (placements) => {
+    if (!Array.isArray(placements) || placements.length === 0) return '';
+    return placements
+      .filter(
+        (item) =>
+          item &&
+          typeof item.courseId === 'string' &&
+          /^[a-zA-Z0-9_-]+$/.test(item.courseId) &&
+          Number.isInteger(item.year) &&
+          item.year >= 1 &&
+          item.year <= 4 &&
+          Number.isInteger(item.selectedQuarter) &&
+          item.selectedQuarter >= 1 &&
+          item.selectedQuarter <= 4,
+      )
+      .map((item) => `${item.courseId}@${item.year}-${item.selectedQuarter}`)
+      .join(',');
+  };
+
+  const decodeSharePlan = (encoded, coursesMap) => {
+    if (typeof encoded !== 'string' || !encoded.trim() || !(coursesMap instanceof Map)) {
+      return [];
+    }
+    const seen = new Set();
+    const placements = [];
+    for (const token of encoded.trim().split(',')) {
+      const match = /^([a-zA-Z0-9_-]+)@([1-4])-([1-4])$/.exec(token.trim());
+      if (!match) continue;
+      const courseId = match[1];
+      const year = Number(match[2]);
+      const selectedQuarter = Number(match[3]);
+      if (!coursesMap.has(courseId) || seen.has(courseId)) continue;
+      seen.add(courseId);
+      placements.push({ courseId, year, selectedQuarter });
+    }
+    return placements;
+  };
+
+  const formatPlanShareText = (placements, coursesMap) => {
+    if (!Array.isArray(placements) || !(coursesMap instanceof Map)) return '';
+    const byYearQuarter = new Map();
+    for (const placement of placements) {
+      const course = coursesMap.get(placement?.courseId);
+      if (!course) continue;
+      const key = `${placement.year}-${placement.selectedQuarter}`;
+      if (!byYearQuarter.has(key)) byYearQuarter.set(key, []);
+      byYearQuarter.get(key).push(course);
+    }
+    const lines = ['【ZEN履修登録Hub 4年計画】'];
+    for (const year of [1, 2, 3, 4]) {
+      const yearLines = [];
+      for (const quarter of [1, 2, 3, 4]) {
+        const items = byYearQuarter.get(`${year}-${quarter}`) || [];
+        if (items.length) {
+          yearLines.push(`  ${quarter}Q: ${items.map((c) => `${c.subject}(${c.credits}単位)`).join(' / ')}`);
+        }
+      }
+      if (yearLines.length) {
+        lines.push(`${year}年次`);
+        lines.push(...yearLines);
+      }
+    }
+    return lines.length > 1 ? lines.join('\n') : '';
+  };
+
+  const debounce = (fn, waitMs = 150) => {
+    let timerId = null;
+    return (...args) => {
+      if (timerId !== null) clearTimeout(timerId);
+      timerId = setTimeout(() => {
+        timerId = null;
+        fn(...args);
+      }, waitMs);
+    };
+  };
+
+  const trackEvent = (eventName, params = {}) => {
+    try {
+      if (typeof eventName !== 'string' || !eventName.trim()) return false;
+      const gtag = typeof globalThis !== 'undefined' ? globalThis.gtag : undefined;
+      if (typeof gtag !== 'function') return false;
+      gtag('event', eventName.trim(), params && typeof params === 'object' ? params : {});
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  };
+
   return {
     CURRENT_STORAGE_SCHEMA_VERSION,
     normalizeIdArray,
@@ -222,5 +436,12 @@
     escapeHTML,
     sanitizeExternalUrl,
     calculateCurriculumFit,
+    buildExportPayload,
+    parseImportPayload,
+    encodeSharePlan,
+    decodeSharePlan,
+    formatPlanShareText,
+    debounce,
+    trackEvent,
   };
 });

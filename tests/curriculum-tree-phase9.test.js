@@ -4,8 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const app = require('./helpers/hub-source.cjs').readHubSource();
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const layout = JSON.parse(fs.readFileSync(path.join(root, 'curriculum-tree-layout.json'), 'utf8'));
 const courses = JSON.parse(fs.readFileSync(path.join(root, 'courses.json'), 'utf8'));
 const evidence = JSON.parse(
@@ -53,22 +51,4 @@ test('phase 9 removes exact duplicate source rectangles without deleting placeme
   assert.equal(evidence.summary.correctedPairs, 18);
   assert.equal(evidence.summary.confirmedBefore, 275);
   assert.equal(evidence.summary.confirmedAfter, 275);
-});
-
-test('phase 9 adds a minimal multiple-match search candidate control', () => {
-  assert.match(index, /id="curriculum-tree-search-results"/);
-  assert.match(index, /aria-label="検索候補"/);
-  assert.match(app, /getSearchMatches/);
-  assert.match(app, /searchCandidateId/);
-  assert.match(app, /searchResults\?\.addEventListener\('change'/);
-  assert.match(app, /focusSearchCourse/);
-});
-
-test('phase 9 preserves preview, relation modes, enrollment, and rollback boundaries', () => {
-  assert.match(app, /curriculumPreview/);
-  assert.match(app, /relationMode/);
-  assert.match(app, /myClasses/);
-  assert.match(app, /completedClasses/);
-  assert.match(app, /rollback|ロールバック/);
-  assert.match(app, /fourYearSimulatorPlanV1|FOUR_YEAR_SIMULATOR_PLAN/);
 });

@@ -507,3 +507,111 @@ body.app-loading .top-credit-gauge .gauge-fill {
   transform: scale(1.1);
   background-color: #0056b3;
 }
+
+/* 初回オンボーディング（1年次必修一括追加） */
+.onboarding-quickstart {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+
+.onboarding-quickstart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onboarding-quickstart-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #1e3a8a;
+}
+
+.onboarding-dismiss-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+.onboarding-quickstart-desc {
+  margin: 6px 0 12px;
+  font-size: 0.86rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.onboarding-add-btn {
+  padding: 8px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.onboarding-add-btn:hover {
+  background: #1d4ed8;
+}
+
+/* データ管理（JSONエクスポート/インポート） */
+.data-transfer-panel {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.data-transfer-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.data-transfer-note {
+  margin: 8px 0 10px;
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.data-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.data-transfer-btn {
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-transfer-btn:hover {
+  background: #f1f5f9;
+}
+
+.data-transfer-status {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.data-transfer-status.is-error {
+  color: #b91c1c;
+}

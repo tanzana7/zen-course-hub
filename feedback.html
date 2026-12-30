@@ -6,10 +6,9 @@
     <title>ご意見・不具合報告 | ZEN履修登録Hub</title>
     <meta
       name="description"
-      content="ZEN履修登録Hubへのご意見・不具合報告フォーム。科目情報の誤りや試験日程の誤りを報告できます。"
+      content="ZEN履修登録Hubへのご意見・不具合報告のご案内。Slackの @たんざな までご連絡ください。"
     />
     <link rel="stylesheet" href="style.css" />
-    <script defer src="feedback.js"></script>
   </head>
   <body data-page="feedback">
     <div class="sticky-controls">
@@ -22,51 +21,17 @@
       </p>
     </div>
     <main>
-      <section>
+      <section class="feedback-guidance">
         <h2>ご意見・不具合報告</h2>
-        <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-          <input type="hidden" name="form-name" value="feedback" />
-          <p hidden>
-            <label>入力しないでください<input name="bot-field" /> </label>
-          </p>
-          <p>
-            <label
-              >カテゴリ<select name="category" required>
-                <option>不具合</option>
-                <option>科目情報の誤り</option>
-                <option>試験日程の誤り</option>
-                <option>機能要望</option>
-                <option>その他</option>
-              </select>
-            </label>
-          </p>
-          <p id="feedback-course-hint" class="feedback-course-hint" hidden>
-            科目についての報告は、各科目の詳細にある「この科目の情報を報告」から開くと科目名が自動で入ります。直接開いた場合は下の科目ID・科目名は読み取り専用で空欄のままですが、一般のご意見・不具合報告はこのまま送信できます。
-          </p>
-          <p id="feedback-course-id-row">
-            <label>科目ID<input name="courseId" maxlength="100" readonly /> </label>
-          </p>
-          <p id="feedback-course-name-row">
-            <label>科目名<input name="courseName" maxlength="200" readonly /> </label>
-          </p>
-          <p>
-            <label
-              >内容 <span class="required-mark" aria-hidden="true">*必須</span
-              ><textarea name="message" rows="8" maxlength="5000" required></textarea>
-            </label>
-          </p>
-          <p>
-            <label>連絡先（任意）<input name="email" type="email" maxlength="254" /> </label>
-          </p>
-          <p class="feedback-note">
-            送信するのはこのフォームの内容のみです。個人情報の記載は必要最小限にしてください。
-          </p>
-          <p id="feedback-status" role="status"></p>
-          <button type="submit">送信</button>
-          <p class="feedback-note">
-            送信内容はサイト改善の確認のためにのみ使用します。ご入力いただいた連絡先へのご返信は行いません。
-          </p>
-        </form>
+        <p class="feedback-lead">
+          不具合報告・改善要望・科目情報や試験日程の誤りに関するお問い合わせは、Slackの
+          <strong>@たんざな</strong> までご連絡ください。
+        </p>
+        <p class="feedback-note">
+          科目情報や試験日程の誤りをご連絡いただく際は、対象の科目名や確認できた内容もあわせてお知らせいただけると助かります。
+        </p>
+        <p class="feedback-note">本ページからは履修データや個人情報は送信されません。</p>
+        <a class="feedback-home-link" href="index.html">履修管理（ホーム）に戻る</a>
       </section>
     </main>
 

@@ -246,6 +246,15 @@
     const openResetButton = document.getElementById('open-simulator-reset');
     const cancelResetButton = document.getElementById('cancel-simulator-reset');
     const confirmResetButton = document.getElementById('confirm-simulator-reset');
+    const autoPlaceButton = document.getElementById('simulator-auto-place');
+    const autoPlaceDialog = document.getElementById('simulator-auto-place-dialog');
+    const autoPlaceSkipButton = document.getElementById('auto-place-skip');
+    const autoPlaceOverwriteButton = document.getElementById('auto-place-overwrite');
+    const autoPlaceCancelButton = document.getElementById('auto-place-cancel');
+    const shareTextButton = document.getElementById('simulator-share-text');
+    const shareUrlButton = document.getElementById('simulator-share-url');
+    const sharedApplyButton = document.getElementById('simulator-shared-apply');
+    const sharedDismissButton = document.getElementById('simulator-shared-dismiss');
     const closePlacementButton = document.getElementById('close-simulator-placement');
     const paletteResults = document.getElementById('sim-course-results');
     const yearGrid = document.getElementById('simulator-year-grid');
@@ -354,6 +363,116 @@
         context.showSimulatorFeedback('計画をリセットしました。');
       }
       resetDialog?.close();
+    });
+
+    let autoPlaceTriggerElement = null;
+    autoPlaceButton?.addEventListener('click', () => {
+      const myCourseIds = [
+        ...new Set([...context.state.registeredClasses, ...context.state.completedClasses]),
+      ].filter((id) => context.state.coursesMap.has(id));
+      if (!myCourseIds.length) {
+        context.showSimulatorFeedback('マイ履修に登録されている科目がありません。');
+        return;
+      }
+      const placedIds = new Set(context.state.simulatorPlan.placements.map((item) => item.courseId));
+      const hasConflict = myCourseIds.some((id) => placedIds.has(id));
+      if (!hasConflict || !autoPlaceDialog) {
+        context.autoPlaceFromEnrollment({ overwrite: false });
+        return;
+      }
+      autoPlaceTriggerElement = autoPlaceButton;
+      autoPlaceDialog.showModal();
+      autoPlaceSkipButton?.focus();
+    });
+    autoPlaceSkipButton?.addEventListener('click', () => {
+      context.autoPlaceFromEnrollment({ overwrite: false });
+      autoPlaceDialog?.close();
+    });
+    autoPlaceOverwriteButton?.addEventListener('click', () => {
+      context.autoPlaceFromEnrollment({ overwrite: true });
+      autoPlaceDialog?.close();
+    });
+    autoPlaceCancelButton?.addEventListener('click', () => autoPlaceDialog?.close());
+    autoPlaceDialog?.addEventListener('close', () => {
+      focusElement(autoPlaceTriggerElement);
+      autoPlaceTriggerElement = null;
+    });
+
+    const copyToClipboard = async (text, successMessage) => {
+      if (!text) {
+        context.showSimulatorFeedback('共有する計画がまだ配置されていません。');
+        return;
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.append(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        context.showSimulatorFeedback(successMessage);
+        return true;
+      } catch (_error) {
+        context.showSimulatorFeedback('クリップボードへコピーできませんでした。', true);
+        return false;
+      }
+    };
+
+    shareTextButton?.addEventListener('click', async () => {
+      const text = context.qualityUtils?.formatPlanShareText?.(
+        context.state.simulatorPlan.placements,
+        context.state.coursesMap,
+      );
+      if (await copyToClipboard(text, '4年計画のテキストをコピーしました。')) {
+        context.qualityUtils?.trackEvent?.('plan_share_text', {
+          placement_count: context.state.simulatorPlan.placements.length,
+        });
+      }
+    });
+
+    shareUrlButton?.addEventListener('click', async () => {
+      const encoded = context.qualityUtils?.encodeSharePlan?.(context.state.simulatorPlan.placements);
+      if (!encoded) {
+        context.showSimulatorFeedback('共有する計画がまだ配置されていません。');
+        return;
+      }
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set('plan', encoded);
+      if (await copyToClipboard(shareUrl.toString(), '4年計画の共有URLをコピーしました。')) {
+        context.qualityUtils?.trackEvent?.('plan_share_url_copy', {
+          placement_count: context.state.simulatorPlan.placements.length,
+        });
+      }
+    });
+
+    sharedApplyButton?.addEventListener('click', () => {
+      const shared = context.state.sharedPlanPlacements;
+      if (!Array.isArray(shared) || !shared.length) return;
+      if (
+        context.commitSimulatorPlan({
+          version: context.simulatorRules.CURRENT_PLAN_VERSION || 1,
+          placements: shared,
+        })
+      ) {
+        context.qualityUtils?.trackEvent?.('plan_share_import', {
+          placement_count: shared.length,
+        });
+        context.state.sharedPlanPlacements = [];
+        context.renderSharedPlanBanner();
+        context.showSimulatorFeedback('共有URLの4年計画を読み込みました。');
+      }
+    });
+
+    sharedDismissButton?.addEventListener('click', () => {
+      context.state.sharedPlanPlacements = [];
+      context.renderSharedPlanBanner();
     });
     closePlacementButton?.addEventListener('click', () => closeSimulatorPlacementPicker());
     placementDialog?.addEventListener('cancel', (event) => {
@@ -510,7 +629,16 @@
       }
       closeSimulator();
     });
-    if (searchInput) searchInput.addEventListener('input', context.renderSimulatorCourseResults);
+    if (searchInput) {
+      const debouncedSimResults =
+        typeof context.qualityUtils?.debounce === 'function'
+          ? context.qualityUtils.debounce(() => {
+              context.renderSimulatorCourseResults();
+              if (paletteResults) paletteResults.scrollTop = 0;
+            }, 150)
+          : context.renderSimulatorCourseResults;
+      searchInput.addEventListener('input', debouncedSimResults);
+    }
     [
       'sim-course-year-filter',
       'sim-course-quarter-filter',
@@ -524,6 +652,7 @@
           if (select.id === 'sim-course-placement-filter')
             context.state.simulatorPlacementFilter = select.value;
           context.renderSimulatorCourseResults();
+          if (paletteResults) paletteResults.scrollTop = 0;
         }),
       );
     document.querySelectorAll('[data-sim-palette-mode]').forEach((tab) => {
@@ -535,6 +664,7 @@
           item.setAttribute('aria-selected', String(active));
         });
         context.renderSimulatorCourseResults();
+        if (paletteResults) paletteResults.scrollTop = 0;
       });
     });
   };

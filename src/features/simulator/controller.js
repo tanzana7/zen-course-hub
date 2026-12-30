@@ -8,7 +8,43 @@
   if (root) root.ZenHubSimulator = api;
 })(typeof window !== 'undefined' ? window : globalThis, function create(context) {
   'use strict';
+  const isCoarsePointer = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+
+  let simulatorUndoTimer = null;
+  const hideSimulatorUndoToast = () => {
+    clearTimeout(simulatorUndoTimer);
+    simulatorUndoTimer = null;
+    if (typeof document === 'undefined') return;
+    document.getElementById('simulator-undo-toast')?.remove();
+  };
+
+  const showSimulatorUndoToast = (message, onUndo) => {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+    hideSimulatorUndoToast();
+    const toast = document.createElement('div');
+    toast.id = 'simulator-undo-toast';
+    toast.className = 'undo-toast';
+    toast.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = message;
+    const undoButton = document.createElement('button');
+    undoButton.type = 'button';
+    undoButton.textContent = '元に戻す';
+    undoButton.addEventListener('click', () => {
+      hideSimulatorUndoToast();
+      onUndo();
+    });
+    toast.append(text, undoButton);
+    document.body.append(toast);
+    undoButton.focus();
+    simulatorUndoTimer = setTimeout(hideSimulatorUndoToast, 5000);
+  };
+
   const saveSimulatorPlan = (nextPlan) => {
+    if (context.state.simulatorStorageWritable === false) return false;
     try {
       const result = context.simulatorRules.savePlanChange(
         localStorage,
@@ -16,6 +52,7 @@
         nextPlan,
       );
       if (result.saved) return true;
+      if (result.rollbackSucceeded === false) context.state.simulatorStorageWritable = false;
       console.error('シミュレーター計画を保存できませんでした:', result.error);
     } catch (error) {
       console.error('シミュレーター計画を保存できませんでした:', error);
@@ -29,7 +66,9 @@
     if (!saveSimulatorPlan(nextPlan)) {
       renderSimulator();
       showSimulatorFeedback(
-        '計画を保存できませんでした。ストレージの設定や空き容量を確認してください。',
+        context.state.simulatorStorageWritable === false
+          ? '保存データの形式またはバージョンを確認できないため、計画を変更できません。'
+          : '計画を保存できませんでした。ストレージの設定や空き容量を確認してください。',
         true,
       );
       return false;
@@ -299,12 +338,31 @@
     }, 4500);
   };
 
+  const renderSharedPlanBanner = () => {
+    const banner = document.getElementById('simulator-shared-banner');
+    const text = document.getElementById('simulator-shared-banner-text');
+    if (!banner || !text) return;
+    const shared = Array.isArray(context.state.sharedPlanPlacements)
+      ? context.state.sharedPlanPlacements
+      : [];
+    if (!shared.length) {
+      banner.hidden = true;
+      text.textContent = '';
+      return;
+    }
+    text.textContent = `共有URLの計画（${shared.length}科目）が指定されています。現在の計画を置き換えて読み込めます。`;
+    banner.hidden = false;
+  };
+
   const { setupSimulatorModal } = window.ZenSimulatorDialogs.create({
     get state() {
       return context.state;
     },
     get simulatorRules() {
       return context.simulatorRules;
+    },
+    get qualityUtils() {
+      return context.qualityUtils;
     },
     get escapeHTML() {
       return context.escapeHTML;
@@ -353,6 +411,12 @@
     },
     get removeSimulatorCourse() {
       return removeSimulatorCourse;
+    },
+    get autoPlaceFromEnrollment() {
+      return autoPlaceFromEnrollment;
+    },
+    get renderSharedPlanBanner() {
+      return renderSharedPlanBanner;
     },
   });
 
@@ -433,8 +497,9 @@
           context.state.simulatorPaletteMode === 'scheduled' && (isRegistered || isCompleted)
             ? `<span class="sim-status-badge${isCompleted ? ' is-completed' : ' is-scheduled'}">${isCompleted ? '履修済み' : '履修予定'}</span>`
             : '';
+        const draggableAttr = !placement && !isCoarsePointer() ? 'true' : 'false';
         return `
-        <article class="sim-course-picker-item${placedClass}" draggable="${placement ? 'false' : 'true'}" data-sim-drag-course="${context.escapeHTML(course.id)}" title="${placement ? '配置済みの科目はグリッド上でドラッグして移動できます' : 'カードを掴んでドラッグすると配置できます'}">
+        <article class="sim-course-picker-item${placedClass}" draggable="${draggableAttr}" data-sim-drag-course="${context.escapeHTML(course.id)}" title="${placement ? '「配置先を変更」ボタンから移動できます' : '「配置」ボタンまたはドラッグで配置できます'}">
           <span class="sim-drag-handle" aria-hidden="true" title="${placement ? '配置済みの科目はグリッド上でドラッグして移動できます' : 'ドラッグで配置先へ移動できます'}">⠿</span>
           <div class="sim-course-picker-info">
             <button type="button" class="sim-course-detail-trigger" data-sim-detail-course="${context.escapeHTML(course.id)}">${context.escapeHTML(course.subject)}</button>
@@ -650,7 +715,7 @@
         const card = document.createElement('article');
         const hasWarning = warnings.length > 0 || placementIssues.length > 0;
         card.className = `sim-course-card${quarterIssue ? ' is-quarter-invalid' : ''}${quarterIssue ? ' has-inline-issue' : ''}${hasWarning ? ' has-warning' : ''}`;
-        card.draggable = true;
+        card.draggable = !isCoarsePointer();
         card.dataset.simDragCourse = course.id;
         card.dataset.simCardYear = String(year);
         card.dataset.simCardQuarter = String(assignment.start);
@@ -763,6 +828,40 @@
     renderSimulatorCourseResults();
     renderSimulatorPlanCheck();
     renderSimulatorGraduationProjection();
+    renderSharedPlanBanner();
+  };
+
+  const autoPlaceFromEnrollment = ({ overwrite = false } = {}) => {
+    const myCourseIds = [
+      ...new Set([...context.state.registeredClasses, ...context.state.completedClasses]),
+    ].filter((id) => context.state.coursesMap.has(id));
+    if (!myCourseIds.length) {
+      showSimulatorFeedback('マイ履修に登録されている科目がありません。');
+      return false;
+    }
+    const result = context.simulatorRules.autoPlaceCourses(
+      context.state.simulatorPlan.placements,
+      context.state.coursesMap,
+      myCourseIds,
+      { overwrite },
+    );
+    const saved = commitSimulatorPlan({
+      ...context.state.simulatorPlan,
+      placements: result.placements,
+    });
+    if (!saved) return false;
+    const totalPlaced = result.placedCount + result.overwrittenCount;
+    context.qualityUtils?.trackEvent?.('simulator_auto_place', {
+      mode: overwrite ? 'overwrite' : 'add',
+      placed_count: totalPlaced,
+      skipped_count: result.skippedCount,
+    });
+    showSimulatorFeedback(
+      totalPlaced > 0
+        ? `マイ履修から${totalPlaced}科目を仮配置しました${result.skippedCount ? `（${result.skippedCount}科目はスキップ）` : ''}。`
+        : '新たに仮配置できる科目はありませんでした。',
+    );
+    return true;
   };
 
   const placeSimulatorCourse = (courseId, year, selectedQuarter) => {
@@ -785,13 +884,29 @@
   };
 
   const removeSimulatorCourse = (courseId) => {
-    const placements = context.state.simulatorPlan.placements.filter(
-      (placement) => placement.courseId !== courseId,
-    );
+    const previousPlan = {
+      ...context.state.simulatorPlan,
+      placements: [...context.state.simulatorPlan.placements],
+    };
+    const placements = previousPlan.placements.filter((placement) => placement.courseId !== courseId);
+    if (placements.length < previousPlan.placements.length) {
+      const course = context.state.coursesMap?.get(courseId);
+      const originalPlan = context.state.simulatorPlan;
+      const notifyUndo = () => {
+        if (context.state.simulatorPlan !== originalPlan) {
+          showSimulatorUndoToast(`${course?.subject || '科目'}を計画から削除しました`, () =>
+            commitSimulatorPlan(previousPlan),
+          );
+        }
+      };
+      if (typeof queueMicrotask === 'function') queueMicrotask(notifyUndo);
+      else Promise.resolve().then(notifyUndo);
+    }
     return commitSimulatorPlan({ ...context.state.simulatorPlan, placements });
   };
 
   return {
+    saveSimulatorPlan,
     renderSimulatorGraduationProjection,
     renderSimulatorCourseResults,
     renderSimulator,

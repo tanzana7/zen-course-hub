@@ -4,9 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const app = require('./helpers/hub-source.cjs').readHubSource();
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const style = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const audit = JSON.parse(
   fs.readFileSync(path.join(root, 'docs/curriculum-tree-phase7-course-audit.json'), 'utf8'),
 );
@@ -33,25 +30,4 @@ test('phase 7 preserves the 335 advisory relations and valid IDs', () => {
     new Set(relations.map((relation) => `${relation.prerequisiteId}|${relation.successorId}`)).size,
     relations.length,
   );
-});
-
-test('phase 7 relation line modes default to OFF and support selected/all', () => {
-  assert.match(index, /id="curriculum-relation-mode"/);
-  assert.match(index, /<option value="off">OFF<\/option>/);
-  assert.match(index, /<option value="selected" selected>SELECTED<\/option>/);
-  assert.match(index, /<option value="all">ALL<\/option>/);
-  assert.match(index, /公式の前提条件ではありません/);
-  // 参考関係線の初期値は「選択科目のみ」（科目選択時に前提・後継を表示）。
-  assert.match(app, /relationMode: 'selected'/);
-  assert.match(app, /relationMode === 'selected'/);
-  assert.match(app, /relationMode === 'all'/);
-  assert.match(app, /if \(!showAllRelations && !showSelectedRelations\) return/);
-  assert.match(style, /curriculum-edge\.is-reference[^}]*stroke-dasharray/);
-  assert.match(style, /curriculum-edges[^}]*pointer-events: none/);
-});
-
-test('phase 7 collision cards retain an explicit accessible stack', () => {
-  assert.match(app, /collisionSize/);
-  assert.match(app, /同一座標の科目/);
-  assert.match(style, /curriculum-node\.is-collision/);
 });

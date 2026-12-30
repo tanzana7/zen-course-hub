@@ -72,18 +72,10 @@ async function run() {
       await nav(
         `http://127.0.0.1:${qaPort}/feedback.html?courseId=digital_tools_usage&category=` +
           encodeURIComponent('試験日程の誤り'),
-        'document.forms.feedback.elements.courseId.value === "digital_tools_usage"',
+        'document.body.dataset.page === "feedback"',
       );
-      assert.equal(
-        await evaluate('document.forms.feedback.elements.courseName.value'),
-        'デジタルツールの使い方',
-      );
-      await evaluate(
-        'document.forms.feedback.elements.message.value="QA test";document.forms.feedback.requestSubmit()',
-      );
-      assert.ok(
-        await evaluate('document.getElementById("feedback-status").textContent.includes("送信できません")'),
-      );
+      assert.ok(await evaluate('document.body.textContent.includes("@たんざな")'));
+      assert.equal(await evaluate('document.querySelectorAll("form").length'), 0);
       assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
       await capture('feedback-' + width + '.png');
       evidence.viewports.push({ width, result: 'PASS' });

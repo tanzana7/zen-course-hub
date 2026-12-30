@@ -147,22 +147,109 @@
     };
   };
 
-  const createEmptyPlan = () => ({ version: 1, placements: [] });
+  const CURRENT_PLAN_VERSION = 1;
+
+  const createEmptyPlan = () => ({ version: CURRENT_PLAN_VERSION, placements: [] });
+
+  const normalizeSimulatorPlacements = (rawPlacements) =>
+    rawPlacements
+      .map((item) => ({
+        ...item,
+        courseId: String(item?.courseId || ''),
+        year: Number(item?.year),
+        selectedQuarter: Number(item?.selectedQuarter ?? item?.startQuarter ?? item?.quarter),
+      }))
+      .filter((item) => item.courseId && Number.isInteger(item.year) && item.year >= 1 && item.year <= 4);
+
+  const readPlanState = (storage, key) => {
+    try {
+      const raw = storage.getItem(key);
+      if (raw === null) return { status: 'missing', writable: true, plan: createEmptyPlan() };
+      if (raw === 'undefined' || raw === 'null') {
+        return { status: 'corrupt', writable: false, plan: createEmptyPlan() };
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (error) {
+        return { status: 'corrupt', writable: false, plan: createEmptyPlan(), error };
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { status: 'invalid', writable: false, plan: createEmptyPlan() };
+      }
+      if (parsed.version !== undefined) {
+        if (!Number.isInteger(parsed.version) || parsed.version < 1) {
+          return { status: 'invalid', writable: false, plan: createEmptyPlan() };
+        }
+        if (parsed.version > CURRENT_PLAN_VERSION) {
+          return { status: 'future', writable: false, plan: createEmptyPlan() };
+        }
+      }
+      if (!Array.isArray(parsed.placements)) {
+        return { status: 'invalid', writable: false, plan: createEmptyPlan() };
+      }
+      return {
+        status: 'valid',
+        writable: true,
+        plan: {
+          version: CURRENT_PLAN_VERSION,
+          placements: normalizeSimulatorPlacements(parsed.placements),
+        },
+      };
+    } catch (error) {
+      return { status: 'unavailable', writable: false, plan: createEmptyPlan(), error };
+    }
+  };
 
   // Persist before replacing in-memory state, so quota/privacy failures leave both UI
   // and the last saved plan unchanged. The caller owns user-facing feedback/logging.
   const savePlanChange = (storage, key, nextPlan) => {
+    const current = readPlanState(storage, key);
+    if (!current.writable) {
+      return {
+        saved: false,
+        rollbackSucceeded: true,
+        error: new Error('シミュレーター計画の保存形式またはバージョンを確認できないため上書きしません'),
+      };
+    }
+    if (!nextPlan || typeof nextPlan !== 'object' || !Array.isArray(nextPlan.placements)) {
+      return {
+        saved: false,
+        rollbackSucceeded: true,
+        error: new TypeError('シミュレーター計画の形式が不正です'),
+      };
+    }
+
+    let previous;
     try {
-      storage.setItem(key, JSON.stringify(nextPlan));
-      return { saved: true, error: null };
+      previous = storage.getItem(key);
     } catch (error) {
-      return { saved: false, error };
+      return { saved: false, rollbackSucceeded: true, error };
+    }
+
+    const serialized = JSON.stringify(nextPlan);
+    try {
+      storage.setItem(key, serialized);
+      if (storage.getItem(key) !== serialized) {
+        throw new Error('シミュレーター計画の保存内容を検証できませんでした');
+      }
+      return { saved: true, rollbackSucceeded: true, error: null };
+    } catch (error) {
+      let rollbackSucceeded = true;
+      try {
+        if (previous === null) storage.removeItem?.(key);
+        else storage.setItem(key, previous);
+      } catch (_rollbackError) {
+        rollbackSucceeded = false;
+      }
+      return { saved: false, rollbackSucceeded, error };
     }
   };
 
   const resetPlanStorage = (storage, key) => {
     const plan = createEmptyPlan();
-    storage.setItem(key, JSON.stringify(plan));
+    const result = savePlanChange(storage, key, plan);
+    if (!result.saved) throw result.error || new Error('シミュレーター計画をリセットできませんでした');
     return plan;
   };
 
@@ -212,7 +299,53 @@
     ]),
   ];
 
+  const getRecommendedYear = (course) => {
+    const match = typeof course?.year === 'string' ? /([1-4])\s*年/.exec(course.year) : null;
+    return match ? Number(match[1]) : 1;
+  };
+
+  const autoPlaceCourses = (placements, coursesMap, courseIds, { overwrite = false } = {}) => {
+    let nextPlacements = Array.isArray(placements) ? [...placements] : [];
+    const lookup = coursesMap instanceof Map ? coursesMap : new Map();
+    const existingIds = new Set(nextPlacements.map((item) => item?.courseId).filter(Boolean));
+    let placedCount = 0;
+    let overwrittenCount = 0;
+    let skippedCount = 0;
+
+    for (const courseId of new Set(Array.isArray(courseIds) ? courseIds : [])) {
+      const course = lookup.get(courseId);
+      if (!course) {
+        skippedCount += 1;
+        continue;
+      }
+      const alreadyPlaced = existingIds.has(courseId);
+      if (alreadyPlaced && !overwrite) {
+        skippedCount += 1;
+        continue;
+      }
+      const options = getPlacementOptions(course);
+      if (!options.length) {
+        skippedCount += 1;
+        continue;
+      }
+      const year = getRecommendedYear(course);
+      const quarter = options[0].start;
+      const result = applyPlacement(nextPlacements, course, year, quarter);
+      if (!result.allowed) {
+        skippedCount += 1;
+        continue;
+      }
+      nextPlacements = result.placements;
+      existingIds.add(courseId);
+      if (alreadyPlaced) overwrittenCount += 1;
+      else placedCount += 1;
+    }
+
+    return { placements: nextPlacements, placedCount, overwrittenCount, skippedCount };
+  };
+
   return Object.freeze({
+    CURRENT_PLAN_VERSION,
     getQuarterInfo,
     getPlacementOptions,
     canPlaceCourseAt,
@@ -221,10 +354,12 @@
     getPlacementIssues,
     applyPlacement,
     createEmptyPlan,
+    readPlanState,
     savePlanChange,
     resetPlanStorage,
     getKnownSimulatorCourseIds,
     getUnknownSimulatorCourseIds,
     buildGraduationProjectionCourseIds,
+    autoPlaceCourses,
   });
 });

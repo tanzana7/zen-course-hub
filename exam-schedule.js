@@ -12,8 +12,30 @@
     collision: ' ⚠ 重なっている科目があります',
   });
 
+  function getScheduleTitle(data) {
+    if (typeof data?.periodTitle === 'string' && data.periodTitle.trim()) {
+      return data.periodTitle.trim();
+    }
+    const ymMatch = typeof data?.yearMonth === 'string' ? /^(\d{4})-(\d{2})$/.exec(data.yearMonth) : null;
+    if (ymMatch) {
+      const year = Number(ymMatch[1]);
+      const month = Number(ymMatch[2]);
+      const quarter =
+        typeof data?.quarterLabel === 'string' && data.quarterLabel.trim()
+          ? `・${data.quarterLabel.trim()}`
+          : data.yearMonth === '2027-02'
+            ? '・4Q'
+            : '';
+      return `試験日程（${year}年${month}月${quarter}）`;
+    }
+    return MESSAGES.title;
+  }
+
   function createCatalog(data) {
     if (!Array.isArray(data?.matched)) throw new TypeError('Invalid exam catalog');
+    const yearMonth =
+      typeof data?.yearMonth === 'string' && /^\d{4}-\d{2}$/.test(data.yearMonth) ? data.yearMonth : null;
+    const datePattern = yearMonth ? new RegExp(`^${yearMonth}-\\d{2}$`) : /^\d{4}-\d{2}-\d{2}$/;
     const catalog = new Map();
     for (const record of data.matched) {
       if (
@@ -26,7 +48,7 @@
         record.examSlots.some(
           (slot) =>
             !slot ||
-            !/^2027-02-\d{2}$/.test(slot.date) ||
+            !datePattern.test(slot.date) ||
             !Number.isInteger(slot.period) ||
             slot.period < 1 ||
             slot.period > 7,
@@ -78,5 +100,5 @@
     return `feedback.html?${new URLSearchParams({ courseId: course.id, courseName: course.subject, category })}`;
   }
 
-  return { MESSAGES, createCatalog, getEnrollmentRows, reportUrl };
+  return { MESSAGES, getScheduleTitle, createCatalog, getEnrollmentRows, reportUrl };
 });

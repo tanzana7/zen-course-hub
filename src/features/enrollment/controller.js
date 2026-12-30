@@ -126,6 +126,186 @@
     updateStorageWarning();
   };
 
+  let onboardingDismissed = false;
+
+  const getFirstYearRequiredCourses = () => {
+    const courses = Array.isArray(context.state.predefinedData) ? context.state.predefinedData : [];
+    const introIds = new Set(context.state.graduationDefinition?.requirements?.introduction?.courseIds || []);
+    const firstYearRequired = courses.filter(
+      (course) => course && course.year === '1年次' && course.category === '必修',
+    );
+    if (!introIds.size) return firstYearRequired;
+    return firstYearRequired.sort((a, b) => Number(introIds.has(b.id)) - Number(introIds.has(a.id)));
+  };
+
+  const commitBulkRegister = (courseIds) => {
+    if (!Array.isArray(courseIds) || !courseIds.length) return false;
+    const nextRegistered = new Set(context.state.registeredClasses);
+    const nextCompleted = new Set(context.state.completedClasses);
+    let changed = false;
+    for (const id of courseIds) {
+      if (typeof id !== 'string' || !id.trim()) continue;
+      if (nextCompleted.has(id)) nextCompleted.delete(id);
+      if (!nextRegistered.has(id)) {
+        nextRegistered.add(id);
+        changed = true;
+      }
+    }
+    if (!changed) return true;
+    const result = saveState(nextRegistered, nextCompleted);
+    if (!result.saved) {
+      showStorageWarning(
+        result.rollbackSucceeded === false
+          ? '履修データの保存状態を確認できません。再読み込みして確認してください。'
+          : '履修データを保存できませんでした。変更は確定していません。',
+      );
+      return false;
+    }
+    context.state.registeredClasses = nextRegistered;
+    context.state.completedClasses = nextCompleted;
+    context.renderAll();
+    return true;
+  };
+
+  const renderOnboardingQuickstart = () => {
+    if (typeof document === 'undefined') return;
+    const section = document.getElementById('onboarding-quickstart');
+    if (!section) return;
+    const hasAnyEnrollment =
+      context.state.registeredClasses.size > 0 || context.state.completedClasses.size > 0;
+    if (!context.state.coursesReady || hasAnyEnrollment || onboardingDismissed) {
+      section.hidden = true;
+      return;
+    }
+    const targetCourses = getFirstYearRequiredCourses();
+    if (!targetCourses.length) {
+      section.hidden = true;
+      return;
+    }
+    const totalCredits = context.sumCredits(targetCourses);
+    const desc = document.getElementById('onboarding-quickstart-desc');
+    const addBtn = document.getElementById('onboarding-add-required-btn');
+    if (desc) {
+      desc.textContent = `まずは1年次の必修科目（${targetCourses.length}科目・計${totalCredits}単位）をまとめて「履修予定」に登録して始められます。後から個別に変更・削除できます。`;
+    }
+    if (addBtn) {
+      addBtn.textContent = `1年次必修（${targetCourses.length}科目・${totalCredits}単位）をまとめて追加`;
+    }
+    section.hidden = false;
+  };
+
+  const setupOnboardingQuickstart = () => {
+    if (typeof document === 'undefined') return;
+    const addBtn = document.getElementById('onboarding-add-required-btn');
+    const dismissBtn = document.getElementById('onboarding-dismiss-btn');
+    addBtn?.addEventListener('click', () => {
+      const targetIds = getFirstYearRequiredCourses().map((course) => course.id);
+      if (commitBulkRegister(targetIds)) {
+        context.qualityUtils?.trackEvent?.('onboarding_bulk_register', {
+          course_count: targetIds.length,
+        });
+        onboardingDismissed = true;
+        renderOnboardingQuickstart();
+      }
+    });
+    dismissBtn?.addEventListener('click', () => {
+      onboardingDismissed = true;
+      renderOnboardingQuickstart();
+    });
+  };
+
+  const setupDataTransfer = () => {
+    if (typeof document === 'undefined') return;
+    const exportBtn = document.getElementById('export-data-btn');
+    const importBtn = document.getElementById('import-data-btn');
+    const fileInput = document.getElementById('import-data-file');
+    const statusEl = document.getElementById('data-transfer-status');
+
+    const setStatus = (message, isError = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.classList.toggle('is-error', isError);
+      statusEl.hidden = !message;
+    };
+
+    exportBtn?.addEventListener('click', () => {
+      if (typeof context.qualityUtils.buildExportPayload !== 'function') return;
+      const payload = context.qualityUtils.buildExportPayload({
+        registeredIds: context.state.registeredClasses,
+        completedIds: context.state.completedClasses,
+        simulatorPlan: context.state.simulatorPlan,
+      });
+      const json = JSON.stringify(payload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `zen-course-hub-backup-${dateStr}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      context.qualityUtils?.trackEvent?.('data_export_json', {
+        registered_count: context.state.registeredClasses.size,
+        completed_count: context.state.completedClasses.size,
+        placement_count: context.state.simulatorPlan?.placements?.length || 0,
+      });
+      setStatus('バックアップJSONを書き出しました。');
+    });
+
+    importBtn?.addEventListener('click', () => {
+      fileInput?.click();
+    });
+
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      try {
+        const rawText = await file.text();
+        const parsed = context.qualityUtils.parseImportPayload?.(rawText);
+        if (!parsed?.valid) {
+          setStatus(parsed?.error || 'インポートファイルの形式が不正です。', true);
+          return;
+        }
+        const { registeredIds, completedIds, simulatorPlan } = parsed.data;
+        const nextRegistered = new Set(registeredIds);
+        const nextCompleted = new Set(completedIds);
+
+        const enrollmentSaved = saveState(nextRegistered, nextCompleted);
+        if (!enrollmentSaved.saved) {
+          setStatus('履修データを保存できないため、インポートを中止しました。', true);
+          return;
+        }
+
+        if (simulatorPlan && typeof context.saveImportedSimulatorPlan === 'function') {
+          const planSaved = context.saveImportedSimulatorPlan(simulatorPlan);
+          if (!planSaved) {
+            saveState(context.state.registeredClasses, context.state.completedClasses);
+            setStatus('4年計画を保存できないため、インポートを中止しました。', true);
+            return;
+          }
+          context.state.simulatorPlan = simulatorPlan;
+        }
+
+        context.state.registeredClasses = nextRegistered;
+        context.state.completedClasses = nextCompleted;
+        context.renderAll();
+        context.qualityUtils?.trackEvent?.('data_import_json', {
+          registered_count: registeredIds.length,
+          completed_count: completedIds.length,
+          has_simulator_plan: Boolean(simulatorPlan),
+        });
+        setStatus(
+          `インポートしました（履修予定 ${registeredIds.length}件・履修済み ${completedIds.length}件）。`,
+        );
+      } catch (_error) {
+        setStatus('ファイルの読み込みに失敗しました。', true);
+      }
+    });
+  };
+
   const saveState = (
     registeredClasses = context.state.registeredClasses,
     completedClasses = context.state.completedClasses,
@@ -216,11 +396,15 @@
     const earnedCredits = context.sumCredits(compObjects);
 
     // 修得済みと履修予定込みを同じ純粋な判定器へ渡し、表示上も混同しないようにする。
-    const completedAnalysis = context.analyzeGraduation([...context.state.completedClasses]);
-    const plannedAnalysis = context.analyzeGraduation([
-      ...context.state.completedClasses,
-      ...context.state.registeredClasses,
-    ]);
+    // 未知IDは保持しつつ判定入力からは除外し、新学期の科目改訂で全体が判定不能になるのを防ぐ。
+    const knownCompletedIds = [...context.state.completedClasses].filter((id) =>
+      context.state.coursesMap.has(id),
+    );
+    const knownRegisteredIds = [...context.state.registeredClasses].filter((id) =>
+      context.state.coursesMap.has(id),
+    );
+    const completedAnalysis = context.analyzeGraduation(knownCompletedIds);
+    const plannedAnalysis = context.analyzeGraduation([...knownCompletedIds, ...knownRegisteredIds]);
 
     regObjects.forEach((cls) => context.list.appendChild(createClassItem(cls)));
     compObjects.forEach((cls) => context.completedList.appendChild(createClassItem(cls)));
@@ -236,8 +420,21 @@
     context.renderGraduationGauge(stats);
 
     context.renderGraduationAnalysis(completedAnalysis, plannedAnalysis);
-    context.renderSimulatorGraduationProjection();
+    renderOnboardingQuickstart();
+    const simulatorModal =
+      typeof document.getElementById === 'function' ? document.getElementById('simulator-modal') : null;
+    if (!simulatorModal || simulatorModal.classList?.contains('is-active')) {
+      context.renderSimulatorGraduationProjection();
+    }
     return;
   };
-  return { updateStorageWarning, commitStateChange, cleanupState, renderList };
+  return {
+    updateStorageWarning,
+    commitStateChange,
+    commitBulkRegister,
+    cleanupState,
+    renderList,
+    setupOnboardingQuickstart,
+    setupDataTransfer,
+  };
 });

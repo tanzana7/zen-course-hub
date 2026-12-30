@@ -14,13 +14,12 @@
   // 取る（renderPredefinedList の中で取ると毎回更新されて常に0になる）。
   // バッジは「現在有効な条件の数」。基準は保存データがない新規ユーザーが最初に
   // 見る既定値で、復元された条件が既定値と異なればそのままカウントする。
-  // （filterSearch は対象外。filterIntro も条件としてカウントする。）
+  // （filterSearch は対象外。）
   const filterBaseline = {
     filterYear: 'すべて表示',
     filterQuarter: 'すべて表示',
     filterCategory: '分野',
     filterRequirement: 'すべて表示',
-    filterIntro: 'すべて表示',
     excludePixiv: false,
   };
 
@@ -29,7 +28,6 @@
     context.state.filterQuarter = 'すべて表示';
     context.state.filterCategory = '分野';
     context.state.filterRequirement = 'すべて表示';
-    context.state.filterIntro = 'すべて表示';
     context.state.filterSearch = '';
     // 並べ替え（difficultySort）は絞り込み条件ではないため解除対象にしない。
     context.state.excludePixiv = false;
@@ -40,7 +38,6 @@
       'quarter-filter': context.state.filterQuarter,
       'category-filter': context.state.filterCategory,
       'requirement-filter': context.state.filterRequirement,
-      'intro-filter': context.state.filterIntro,
     };
     Object.entries(values).forEach(([id, value]) => {
       const element = document.getElementById(id);
@@ -268,23 +265,19 @@
       const matchRequirement =
         context.state.filterRequirement === 'すべて表示' || item.category === context.state.filterRequirement;
 
-      // 導入科目フィルタは外部化された卒業要件定義を参照する。
-      const introductionCourseIds =
-        context.state.graduationDefinition?.requirements?.introduction?.courseIds || [];
-      const matchIntro =
-        context.state.filterIntro === 'すべて表示' ||
-        (context.state.filterIntro === '該当'
-          ? introductionCourseIds.includes(item.id)
-          : !introductionCourseIds.includes(item.id));
-
+      const multilingualConfig = context.state.graduationDefinition?.requirements?.multilingualInformation;
+      const multilingualItIds =
+        context.state.graduationDefinition?.requirements?.foundation?.multilingualIT?.courseIds || [];
       let matchCategory = context.state.filterCategory === '分野';
       if (!matchCategory) {
         if (context.state.filterCategory === '多言語情報理解') {
+          const metadataFlag = multilingualConfig?.metadataFlag || 'multilingualRequirement';
+          const foundationValues = multilingualConfig?.foundationMetadataValues || ['多言語情報理解'];
           matchCategory =
-            item.multilingualRequirement === true ||
-            item.foundationRequirement === '多言語情報理解' ||
+            item[metadataFlag] === true ||
+            foundationValues.includes(item.foundationRequirement) ||
             item.tag === '多言語' ||
-            item.subject === '多言語ITコミュニケーション';
+            multilingualItIds.includes(item.id);
         } else if (context.state.filterCategory === '自由科目') {
           matchCategory = item.category === '自由' || item.tag === '自由科目';
         } else {
@@ -301,15 +294,7 @@
 
       const matchProvider = !context.state.excludePixiv || item.provider !== 'pixiv';
 
-      return (
-        matchYear &&
-        matchQuarter &&
-        matchRequirement &&
-        matchIntro &&
-        matchCategory &&
-        matchSearch &&
-        matchProvider
-      );
+      return matchYear && matchQuarter && matchRequirement && matchCategory && matchSearch && matchProvider;
     });
 
     const sorted = context.sortCourses(filtered, context.state.difficultySort, context.state.difficultyMap);
@@ -321,7 +306,6 @@
       context.state.filterQuarter,
       context.state.filterCategory,
       context.state.filterRequirement,
-      context.state.filterIntro,
       context.state.filterSearch,
       context.state.difficultySort,
       context.state.excludePixiv,
@@ -339,7 +323,6 @@
       context.state.filterQuarter !== 'すべて表示' ||
       context.state.filterCategory !== '分野' ||
       context.state.filterRequirement !== 'すべて表示' ||
-      context.state.filterIntro !== 'すべて表示' ||
       context.state.excludePixiv,
     );
 
@@ -348,7 +331,6 @@
       context.state.filterQuarter !== filterBaseline.filterQuarter,
       context.state.filterCategory !== filterBaseline.filterCategory,
       context.state.filterRequirement !== filterBaseline.filterRequirement,
-      context.state.filterIntro !== filterBaseline.filterIntro,
       context.state.excludePixiv !== filterBaseline.excludePixiv,
     ].filter(Boolean).length;
 
@@ -434,16 +416,20 @@
             ${completeButton}
           </div>
         </div>
-        <div class="class-detail">${renderCourseDetailMarkup(data)}</div>
+        <div class="class-detail" data-detail-loaded="false"></div>
       `;
 
       const detailBtn = li.querySelector('.detail-btn');
       const detailDiv = li.querySelector('.class-detail');
       detailBtn.onclick = () => {
+        if (detailDiv.dataset.detailLoaded !== 'true') {
+          detailDiv.innerHTML = renderCourseDetailMarkup(data);
+          detailDiv.dataset.detailLoaded = 'true';
+          bindRelatedCourseLinks(detailDiv);
+        }
         const isOpen = detailDiv.classList.toggle('open');
         detailBtn.setAttribute('aria-expanded', String(isOpen));
       };
-      bindRelatedCourseLinks(li);
 
       li.querySelector('.add-predefined').onclick = () => {
         // 排他的な追加（登録予定へ）
@@ -473,5 +459,42 @@
       context.predefinedList.appendChild(moreItem);
     }
   };
-  return { clearCourseFilters, renderCourseDetailMarkup, renderPredefinedList };
+
+  /**
+   * 履修状態の更新時にカード全体を再生成せず、ボタンと状態クラスだけを差分更新する。
+   * これにより展開中の詳細パネルやフォーカス・スクロール位置を保持できる。
+   */
+  const syncCatalogItemStates = () => {
+    if (!context.state.coursesReady || !context.predefinedList) return;
+    const items = context.predefinedList.querySelectorAll('.predefined-item[data-course-id]');
+    if (!items.length) {
+      renderPredefinedList();
+      return;
+    }
+    items.forEach((li) => {
+      const courseId = li.dataset.courseId;
+      if (!courseId) return;
+      const isRegistered = context.state.registeredClasses.has(courseId);
+      const isCompleted = context.state.completedClasses.has(courseId);
+      const isHandled = isRegistered || isCompleted;
+
+      li.querySelector('.class-item')?.classList.toggle('added', isHandled);
+
+      const addBtn = li.querySelector('.add-predefined');
+      if (addBtn) {
+        addBtn.classList.toggle('current-state', isRegistered);
+        addBtn.disabled = isRegistered;
+        addBtn.textContent = isRegistered ? '履修予定 ✓' : isCompleted ? '履修予定に戻す' : '履修予定に追加';
+      }
+
+      const completeBtn = li.querySelector('.complete-predefined');
+      if (completeBtn) {
+        completeBtn.classList.toggle('current-state', isCompleted);
+        completeBtn.disabled = isCompleted;
+        completeBtn.textContent = isCompleted ? '履修済み ✓' : isRegistered ? '履修済みにする' : '履修済み';
+      }
+    });
+  };
+
+  return { clearCourseFilters, renderCourseDetailMarkup, renderPredefinedList, syncCatalogItemStates };
 });

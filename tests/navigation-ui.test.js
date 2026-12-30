@@ -14,7 +14,7 @@ test('primary views share one navigation group and the simulator has no floating
   assert.equal((index.match(/id="simulator-btn"/g) || []).length, 1);
   assert.doesNotMatch(index, /course-list-toolbar[\s\S]*?id="simulator-btn"/);
   assert.match(app, /syncPrimaryViewNavigation/);
-  assert.match(app, /course-list-nav.*?setMode\(false\)/s);
+  assert.match(app, /curriculum-tree-nav[\s\S]*?curriculum\.html/);
 });
 
 test('filter panel stays open for clicks inside the panel itself', () => {

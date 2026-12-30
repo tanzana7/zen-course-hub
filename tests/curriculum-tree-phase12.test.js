@@ -59,31 +59,6 @@ test('curriculum fit rejects invalid dimensions without throwing', () => {
   );
 });
 
-test('mobile curriculum toolbar keeps search compact and controls available', () => {
-  const css = read('style.css');
-  assert.match(
-    css,
-    /body\.curriculum-tree-mode \.curriculum-tree-toolbar \{\s*flex-direction: row;\s*align-items: center;\s*flex-wrap: wrap;\s*\}/,
-  );
-  assert.match(
-    css,
-    /body\.curriculum-tree-mode \.curriculum-tree-toolbar input \{[^}]*height: 42px;[^}]*min-height: 40px;[^}]*max-height: 48px;/s,
-  );
-  assert.match(
-    css,
-    /body\.curriculum-tree-mode \.curriculum-tree-toolbar > label:not\(\.curriculum-search-label\) \{[^}]*min-width: 0;/s,
-  );
-  assert.match(css, /curriculum-tree-controls[^}]*overflow-x: auto/s);
-});
-
-test('fit button delegates to dimension-aware helper and preview remains gated', () => {
-  const app = require('./helpers/hub-source.cjs').readHubSource();
-  const index = read('index.html');
-  assert.match(app, /(?:context\.)?qualityUtils\.calculateCurriculumFit\(/);
-  assert.match(app, /get\('curriculumPreview'\) === '1'/);
-  assert.match(index, /id="curriculum-zoom-fit"/);
-});
-
 test('root-publish deny rules keep development material out of Netlify assets', () => {
   const redirects = read('_redirects');
   for (const rule of ['/docs/*', '/tests/*', '/tmp/*', '/*.pdf', '/**/*.pdf'])

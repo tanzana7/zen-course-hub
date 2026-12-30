@@ -6,7 +6,7 @@
     "enabled": true,
   },
   "assets": {
-    "directory": ".",
+    "directory": "netlify-dist",
   },
   "compatibility_flags": ["nodejs_compat"],
 }

@@ -45,12 +45,16 @@
         body.innerHTML = '<p>使い方の読み込みに失敗しました。</p>';
       }
 
+      let lastFocus = null;
       const closeTutorial = () => {
         modal.style.display = 'none';
-        btn.focus();
+        const target = lastFocus?.isConnected ? lastFocus : btn;
+        lastFocus = null;
+        target?.focus();
       };
 
       btn.onclick = () => {
+        lastFocus = document.activeElement;
         modal.style.display = 'block';
         closeButton?.focus();
       };

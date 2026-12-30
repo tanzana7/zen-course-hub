@@ -1,20 +1,8 @@
-/* A single form layout keeps labels, controls, and focus order consistent on small screens. */
+/* Feedback guidance page layout and exam schedule list styles. */
 body[data-page='feedback'] main {
   max-width: 640px;
   margin: 24px auto;
-}
-body[data-page='feedback'] label {
-  display: grid;
-  gap: 6px;
-}
-body[data-page='feedback'] input,
-body[data-page='feedback'] select,
-body[data-page='feedback'] textarea {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  padding: 10px;
-  font: inherit;
+  padding: 0 20px;
 }
 body[data-page='feedback'] a {
   display: inline-block;
@@ -36,32 +24,30 @@ body[data-page='feedback'] .app-title-row .primary-view-button {
   background: #f8fafc;
   color: #334155;
 }
-body[data-page='feedback'] main {
-  padding: 0 20px;
-}
 body[data-page='feedback'] h2 {
   margin: 8px 0 18px;
   font-size: 24px;
 }
-.required-mark {
-  color: #b3261e;
-  font-weight: 700;
-  font-size: 0.85em;
+.feedback-guidance {
+  padding: 20px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.feedback-lead {
+  margin: 0 0 14px;
+  line-height: 1.7;
+  color: #1e293b;
 }
 .feedback-note {
   color: #5f6b7a;
   font-size: 0.85rem;
   line-height: 1.6;
 }
-/* 科目指定なしで直接開いたときの案内。パラメータ付きのときは表示しない。 */
-.feedback-course-hint {
-  color: #5f6b7a;
-  font-size: 0.85rem;
-  line-height: 1.6;
-  background: #f0f7ff;
-  border: 1px solid #dbeafe;
-  border-radius: 6px;
-  padding: 8px 10px;
+.feedback-home-link {
+  margin-top: 8px;
+  font-weight: 700;
+  color: #1d4ed8;
 }
 #exam-schedule {
   margin: 16px 0;
@@ -91,23 +77,4 @@ body[data-page='feedback'] h2 {
   font-size: 0.78em;
   font-weight: 600;
   vertical-align: baseline;
-}
-
-/* 送信ボタンを他の主要ボタン（卒業要件分析など）と同じスタイルに揃える。 */
-body[data-page='feedback'] button[type='submit'] {
-  display: inline-block;
-  padding: 12px 18px;
-  background-color: #1d4ed8;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 900;
-}
-body[data-page='feedback'] button[type='submit']:hover {
-  background-color: #1e40af;
-}
-body[data-page='feedback'] button[type='submit']:focus-visible {
-  outline: 2px solid #1d4ed8;
-  outline-offset: 2px;
 }

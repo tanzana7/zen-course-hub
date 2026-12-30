@@ -19,13 +19,8 @@ test('public access and localhost preview share one curriculum gate', () => {
     app,
     /const curriculumTreePreviewEnabled =\s*\['localhost', '127\.0\.0\.1'\]\.includes\(window\.location\.hostname\)/,
   );
-  assert.match(
-    app,
-    /const curriculumTreeEnabled = context\.publicEnabled \|\| curriculumTreePreviewEnabled;/,
-  );
-  assert.match(app, /const previewEnabled = curriculumTreeEnabled;/);
-  assert.match(app, /nav\.hidden = !previewEnabled;/);
-  assert.match(app, /if \(previewEnabled\) \{/);
+  assert.match(app, /const enabled = CURRICULUM_TREE_PUBLIC_ENABLED \|\| curriculumTreePreviewEnabled;/);
+  assert.match(app, /nav\.hidden = !enabled;/);
 });
 
 test('public flag is not controlled by storage or query input', () => {
@@ -61,11 +56,9 @@ test('public-off test injection changes only the explicit release flag', () => {
   );
 });
 
-test('navigation opens the standalone map and retains list mode transitions', () => {
+test('navigation opens the standalone map', () => {
   const app = require('./helpers/hub-source.cjs').readHubSource();
-  assert.match(app, /(?:context\.)?syncPrimaryViewNavigation\(enabled \? 'tree' : 'list'\)/);
-  assert.match(app, /course-list-nav'\)\?\.addEventListener\('click', \(\) => setMode\(false\)/);
-  assert.match(app, /window.location.assign\(`curriculum.html/);
+  assert.match(app, /window\.location\.assign\(`curriculum\.html/);
   const map = read('curriculum.html');
   const toolbar = map.match(/<header class="map-toolbar">([\s\S]*?)<\/header>/)?.[1] || '';
   // The home link is a permanent toolbar icon, not a menu entry.

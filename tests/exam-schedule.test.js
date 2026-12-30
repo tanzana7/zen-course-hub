@@ -80,3 +80,24 @@ test('report URLs preserve text without turning reserved characters into extra f
   assert.equal(url.searchParams.get('category'), '科目情報の誤り');
   assert.equal(url.searchParams.get('courseName'), '<科目> "&');
 });
+
+test('catalog validates dates against yearMonth metadata and formats schedule title', () => {
+  const { getScheduleTitle } = require('../exam-schedule.js');
+  assert.equal(getScheduleTitle({ yearMonth: '2027-02' }), '試験日程（2027年2月・4Q）');
+  assert.equal(getScheduleTitle({ yearMonth: '2027-05', quarterLabel: '1Q' }), '試験日程（2027年5月・1Q）');
+  assert.equal(getScheduleTitle({ periodTitle: '臨時試験日程' }), '臨時試験日程');
+
+  const futureCatalog = createCatalog({
+    yearMonth: '2027-05',
+    matched: [record('a', 'Alpha', [slot('2027-05-10', 2)])],
+  });
+  assert.equal(futureCatalog.size, 1);
+  assert.throws(
+    () =>
+      createCatalog({
+        yearMonth: '2027-05',
+        matched: [record('a', 'Alpha', [slot('2027-02-10', 2)])],
+      }),
+    TypeError,
+  );
+});

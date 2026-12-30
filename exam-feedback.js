@@ -1,8 +1,9 @@
 (function exposeExamUI(root) {
   'use strict';
-  const { MESSAGES, createCatalog, getEnrollmentRows, reportUrl } = root.ZenExamSchedule;
+  const { MESSAGES, getScheduleTitle, createCatalog, getEnrollmentRows, reportUrl } = root.ZenExamSchedule;
   const { escapeHTML } = root.ZenQualityUtils;
   let catalog = new Map();
+  let scheduleTitle = MESSAGES.title;
   let failed = false;
   let enrolledIds = [];
   let completedIds = [];
@@ -14,6 +15,7 @@
     })
     .then((data) => {
       catalog = createCatalog(data);
+      if (typeof getScheduleTitle === 'function') scheduleTitle = getScheduleTitle(data);
     })
     .catch((error) => {
       failed = true;
@@ -34,7 +36,7 @@
   function detail(course) {
     const { entry, reports } = getDetail(course);
     const schedule = entry
-      ? `<section><h5>${MESSAGES.title}</h5><p>${MESSAGES.notice}</p><ul>${entry.examSlots
+      ? `<section><h5>${escapeHTML(scheduleTitle)}</h5><p>${MESSAGES.notice}</p><ul>${entry.examSlots
           .map((slot) => `<li>${escapeHTML(slot.date)} ${slot.period}限</li>`)
           .join('')}</ul></section>`
       : failed
@@ -56,7 +58,7 @@
     };
     const { entry, reports } = getDetail(course);
     if (entry) {
-      add('h4', MESSAGES.title);
+      add('h4', scheduleTitle);
       add('p', MESSAGES.notice);
       for (const slot of entry.examSlots) add('p', `${slot.date} ${slot.period}限`);
     } else if (failed) {
@@ -92,7 +94,12 @@
     if (!host) return;
     if (failed) {
       host.textContent = MESSAGES.error;
-      updateSummaryCount(0);
+      updateSummaryCount({
+        plannedCourses: 0,
+        plannedSlots: 0,
+        completedCourses: 0,
+        completedSlots: 0,
+      });
       return;
     }
     const query = root.document.getElementById('exam-search')?.value || '';

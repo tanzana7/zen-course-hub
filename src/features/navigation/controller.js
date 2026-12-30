@@ -116,7 +116,6 @@
     'filterQuarter',
     'filterCategory',
     'filterRequirement',
-    'filterIntro',
     'difficultySort',
   ];
   const DEFAULT_FILTERS = Object.freeze({
@@ -124,7 +123,6 @@
     filterQuarter: 'すべて表示',
     filterCategory: '分野',
     filterRequirement: 'すべて表示',
-    filterIntro: 'すべて表示',
     difficultySort: 'default',
   });
 
@@ -161,7 +159,6 @@
             filterQuarter: context.state.filterQuarter,
             filterCategory: context.state.filterCategory,
             filterRequirement: context.state.filterRequirement,
-            filterIntro: context.state.filterIntro,
             difficultySort: context.state.difficultySort,
           },
         }),
@@ -203,7 +200,6 @@
         'quarter-filter': context.state.filterQuarter,
         'category-filter': context.state.filterCategory,
         'requirement-filter': context.state.filterRequirement,
-        'intro-filter': context.state.filterIntro,
       };
       Object.entries(values).forEach(([id, value]) => {
         const element = document.getElementById(id);
@@ -242,22 +238,19 @@
         context.renderPredefinedList();
       });
 
-    const introF = document.getElementById('intro-filter');
-    if (introF)
-      introF.addEventListener('change', (e) => {
-        context.state.filterIntro = e.target.value;
-        saveFilterPreferences();
-        context.renderPredefinedList();
-      });
-
     syncFilterControls();
 
     const searchB = document.getElementById('search-bar');
-    if (searchB)
+    if (searchB) {
+      const debouncedRender =
+        typeof window !== 'undefined' && typeof window.ZenQualityUtils?.debounce === 'function'
+          ? window.ZenQualityUtils.debounce(() => context.renderPredefinedList(), 150)
+          : () => context.renderPredefinedList();
       searchB.addEventListener('input', (e) => {
         context.state.filterSearch = e.target.value;
-        context.renderPredefinedList();
+        debouncedRender();
       });
+    }
 
     const excludePixiv = document.getElementById('exclude-pixiv-filter');
     if (excludePixiv) {

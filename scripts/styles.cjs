@@ -10,9 +10,7 @@ const styleSources = Object.freeze([
   'src/styles/responsive.css',
   'src/styles/navigation.css',
   'src/styles/layout.css',
-  'src/styles/curriculum.css',
   'src/styles/shell.css',
-  'src/styles/curriculum-overrides.css',
   'src/styles/feedback.css',
 ]);
 function compileStyles() {

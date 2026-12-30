@@ -61,7 +61,7 @@ test('all page scripts are public assets and local scripts preserve deferred dep
     const scripts = [...html.matchAll(/<script\b([^>]*?)\bsrc="([^"]+)"[^>]*>/g)].filter(
       (match) => !/^https?:/.test(match[2]),
     );
-    assert.ok(scripts.length > 0);
+    if (page !== 'feedback.html') assert.ok(scripts.length > 0);
     for (const [, attributes, file] of scripts) {
       assert.ok(publicFiles.includes(file), file);
       assert.match(attributes, /\bdefer\b/, file);

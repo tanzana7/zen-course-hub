@@ -41,13 +41,21 @@
     );
   };
 
+  const filterKnownCourseIds = (courseIds) => {
+    const ids = Array.isArray(courseIds) ? courseIds : [];
+    if (window.GraduationRequirementsEngine?.filterKnownCourseIds) {
+      return window.GraduationRequirementsEngine.filterKnownCourseIds(ids, context.state.predefinedData);
+    }
+    return [...new Set(ids.filter((id) => context.state.coursesMap?.has(id)))];
+  };
+
   /**
    * 総単位ゲージは「履修予定込み」の卒業算入単位を表示する。
    * 詳細モーダルでは修得済みと履修予定込みを別々に表示するため、
    * 同じ科目を二重加算しない共通エンジンの結果だけを利用する。
    */
   const calculateCredits = (state) => {
-    const courseIds = [...state.completedClasses, ...state.registeredClasses];
+    const courseIds = filterKnownCourseIds([...state.completedClasses, ...state.registeredClasses]);
     const analysis = analyzeGraduation(courseIds);
     // 判定不能を0単位に変換すると、上部ゲージが正常な未履修状態と誤認される。
     if (!analysis.valid) return { valid: false };
@@ -163,7 +171,7 @@
     // retains its existing course-detail interaction and projected plan semantics.
     if (!targetElement) {
       const result = window.GraduationRequirementsEngine?.buildRequirementDetails?.(
-        [...context.state.completedClasses, ...context.state.registeredClasses],
+        filterKnownCourseIds([...context.state.completedClasses, ...context.state.registeredClasses]),
         context.state.predefinedData,
         context.state.graduationDefinition,
       );
@@ -316,11 +324,15 @@
     }
 
     if (btn && modal) {
+      let lastFocus = null;
       const closeModal = () => {
         modal.style.display = 'none';
-        btn.focus();
+        const target = lastFocus?.isConnected ? lastFocus : btn;
+        lastFocus = null;
+        target?.focus();
       };
       btn.onclick = () => {
+        lastFocus = document.activeElement;
         modal.style.display = 'block';
         closeButton?.focus();
       };

@@ -19,7 +19,6 @@ async function initializeHub() {
     loadDifficultyData,
     loadGraduationDefinitionData,
     loadCourseRelationsData,
-    loadCurriculumLayoutDefinition,
     buildRelationsMap,
     sortCourseData,
   } = window.ZenHubRepository.create({
@@ -113,29 +112,21 @@ async function initializeHub() {
     ].every((name) => typeof simulatorRules[name] === 'function'),
   );
 
-  const loadSimulatorPlan = () => {
-    try {
-      const raw = localStorage.getItem(SIMULATOR_STORAGE_KEY);
-      if (!raw) return { version: 1, placements: [] };
-      const parsed = JSON.parse(raw);
-      const placements = Array.isArray(parsed?.placements)
-        ? parsed.placements
-            .map((item) => ({
-              ...item,
-              courseId: String(item?.courseId || ''),
-              year: Number(item?.year),
-              selectedQuarter: Number(item?.selectedQuarter ?? item?.startQuarter ?? item?.quarter),
-            }))
-            .filter(
-              (item) => item.courseId && Number.isInteger(item.year) && item.year >= 1 && item.year <= 4,
-            )
-        : [];
-      return { version: 1, placements };
-    } catch (error) {
-      console.warn('シミュレーター計画を読み込めませんでした:', error);
-      return { version: 1, placements: [] };
+  const loadSimulatorPlanState = () => {
+    if (simulatorAvailable && typeof simulatorRules.readPlanState === 'function') {
+      const loaded = simulatorRules.readPlanState(enrollmentStorageBackend, SIMULATOR_STORAGE_KEY);
+      if (!loaded.writable) {
+        console.warn('シミュレーター計画を安全に更新できないため読み取り専用にします:', loaded.status);
+      }
+      return loaded;
     }
+    return {
+      status: 'unavailable',
+      writable: false,
+      plan: { version: 1, placements: [] },
+    };
   };
+  const simulatorStorageState = loadSimulatorPlanState();
 
   const enrollmentStorage = qualityUtils.readEnrollmentState(enrollmentStorageBackend, {
     registered: STORAGE_KEYS.REGISTERED,
@@ -154,13 +145,15 @@ async function initializeHub() {
     filterQuarter: 'すべて表示',
     filterCategory: '分野',
     filterRequirement: 'すべて表示',
-    filterIntro: 'すべて表示',
     filterSearch: '',
     difficultySort: 'default',
     excludePixiv: false,
     difficultyMap: new Map(), // 科目IDをキーにした難易度目安データ
     relationsMap: new Map(), // 科目IDをキーにした前提・後継科目データ
-    simulatorPlan: loadSimulatorPlan(),
+    simulatorPlan: simulatorStorageState.plan,
+    sharedPlanPlacements: [],
+    simulatorStorageWritable: simulatorStorageState.writable,
+    simulatorStorageIssue: simulatorStorageState.writable ? null : simulatorStorageState.status,
     simulatorPaletteMode: 'all',
     simulatorPaletteDefaulted: false,
     // マイ履修は通常の履修予定（myClasses）を表示するだけで、4年計画とは分離する。
@@ -204,23 +197,19 @@ async function initializeHub() {
     },
   });
 
-  const { curriculumState, renderCurriculumGraph, populateCurriculumFieldFilter, setupCurriculumTree } =
-    window.ZenHubCurriculum.create({
-      qualityUtils,
-      state,
-      escapeHTML,
-      syncPrimaryViewNavigation,
-      get loadCurriculumLayoutDefinition() {
-        return loadCurriculumLayoutDefinition;
-      },
-      get commitStateChange() {
-        return commitStateChange;
-      },
-      get renderCourseDetailMarkup() {
-        return renderCourseDetailMarkup;
-      },
-      publicEnabled: CURRICULUM_TREE_PUBLIC_ENABLED,
+  const setupCurriculumNav = () => {
+    const nav = document.getElementById('curriculum-tree-nav');
+    if (!nav) return;
+    const curriculumTreePreviewEnabled =
+      ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+      new URLSearchParams(window.location.search).get('curriculumPreview') === '1';
+    const enabled = CURRICULUM_TREE_PUBLIC_ENABLED || curriculumTreePreviewEnabled;
+    nav.hidden = !enabled;
+    nav.addEventListener('click', () => {
+      if (!enabled) return;
+      window.location.assign(`curriculum.html${curriculumTreePreviewEnabled ? '?curriculumPreview=1' : ''}`);
     });
+  };
 
   const filterPreferences = loadFilterPreferences();
   state.excludePixiv = filterPreferences.excludePixiv;
@@ -228,41 +217,51 @@ async function initializeHub() {
   // 復元値は loadFilterPreferences 側で検証済みで、存在しない場合は既定値のまま。
   Object.assign(state, filterPreferences.filters);
 
-  const { updateStorageWarning, commitStateChange, cleanupState, renderList } =
-    window.ZenHubEnrollment.create({
-      enrollmentRules: window.ZenEnrollmentState,
-      list,
-      completedList,
-      storageWarning,
-      STORAGE_KEYS,
-      enrollmentStorageBackend,
-      qualityUtils,
-      state,
-      escapeHTML,
-      get renderSimulatorGraduationProjection() {
-        return renderSimulatorGraduationProjection;
-      },
-      get sumCredits() {
-        return sumCredits;
-      },
-      get analyzeGraduation() {
-        return analyzeGraduation;
-      },
-      get calculateCredits() {
-        return calculateCredits;
-      },
-      get renderGraduationGauge() {
-        return renderGraduationGauge;
-      },
-      get renderGraduationAnalysis() {
-        return renderGraduationAnalysis;
-      },
-      get renderAll() {
-        return renderAll;
-      },
-    });
+  const {
+    updateStorageWarning,
+    commitStateChange,
+    cleanupState,
+    renderList,
+    setupOnboardingQuickstart,
+    setupDataTransfer,
+  } = window.ZenHubEnrollment.create({
+    enrollmentRules: window.ZenEnrollmentState,
+    list,
+    completedList,
+    storageWarning,
+    STORAGE_KEYS,
+    enrollmentStorageBackend,
+    qualityUtils,
+    state,
+    escapeHTML,
+    get saveImportedSimulatorPlan() {
+      return saveSimulatorPlan;
+    },
+    get renderSimulatorGraduationProjection() {
+      return renderSimulatorGraduationProjection;
+    },
+    get sumCredits() {
+      return sumCredits;
+    },
+    get analyzeGraduation() {
+      return analyzeGraduation;
+    },
+    get calculateCredits() {
+      return calculateCredits;
+    },
+    get renderGraduationGauge() {
+      return renderGraduationGauge;
+    },
+    get renderGraduationAnalysis() {
+      return renderGraduationAnalysis;
+    },
+    get renderAll() {
+      return renderAll;
+    },
+  });
 
   const {
+    saveSimulatorPlan,
     renderSimulatorGraduationProjection,
     renderSimulatorCourseResults,
     renderSimulator,
@@ -272,6 +271,7 @@ async function initializeHub() {
     sortCourses,
     simulatorRules,
     simulatorAvailable,
+    qualityUtils,
     state,
     escapeHTML,
     syncPrimaryViewNavigation,
@@ -299,7 +299,7 @@ async function initializeHub() {
     escapeHTML,
   });
 
-  const { clearCourseFilters, renderCourseDetailMarkup, renderPredefinedList } = window.ZenHubCatalog.create({
+  const { clearCourseFilters, renderPredefinedList, syncCatalogItemStates } = window.ZenHubCatalog.create({
     predefinedList,
     relatedCourseDetailHost,
     sortCourses,
@@ -311,11 +311,11 @@ async function initializeHub() {
     commitStateChange,
   });
 
-  const renderAll = () => {
+  const renderAll = ({ fullCatalog = false } = {}) => {
     cleanupState();
     renderList();
-    renderPredefinedList();
-    if (document.body.classList.contains('curriculum-tree-mode')) renderCurriculumGraph();
+    if (fullCatalog) renderPredefinedList();
+    else syncCatalogItemStates();
   };
 
   const { setupTutorialModal, setupBackToTopButton, setupStickyControlsOffset } = window.ZenHubHelp.create();
@@ -329,11 +329,13 @@ async function initializeHub() {
   });
   syncCourseSortOptions();
   setupFilters();
+  setupOnboardingQuickstart();
+  setupDataTransfer();
   setupSimulatorModal();
   setupAnalysisModal();
   setupTutorialModal();
   setupBackToTopButton();
-  setupCurriculumTree();
+  setupCurriculumNav();
   setupStickyControlsOffset();
   renderGraduationGauge({ valid: false }, '—');
 
@@ -342,7 +344,6 @@ async function initializeHub() {
     if (relations) state.relationsMap = buildRelationsMap(state.rawRelations, state.coursesMap);
     updateStorageWarning();
     if (difficulty || relations) renderPredefinedList();
-    if (relations && document.body.classList.contains('curriculum-tree-mode')) renderCurriculumGraph();
     if (graduation) renderList();
     if (simulatorAvailable && (difficulty || relations || graduation)) renderSimulator();
   };
@@ -353,18 +354,25 @@ async function initializeHub() {
     state.predefinedData = normalizedData;
     state.coursesMap = new Map(normalizedData.map((item) => [item.id, item]));
     state.coursesReady = true;
+    try {
+      const sharedParam = new URLSearchParams(window.location.search).get('plan');
+      if (sharedParam && typeof qualityUtils.decodeSharePlan === 'function') {
+        state.sharedPlanPlacements = qualityUtils.decodeSharePlan(sharedParam, state.coursesMap);
+      }
+    } catch (_error) {
+      state.sharedPlanPlacements = [];
+    }
     state.relationsMap = buildRelationsMap(state.rawRelations, state.coursesMap);
-    populateCurriculumFieldFilter();
-    curriculumState.layout = null;
     cleanupState();
     if (dataStatus) {
       dataStatus.hidden = true;
       dataStatus.classList.remove('is-error');
+      dataStatus.replaceChildren();
     }
     document.body.classList.remove('app-loading');
     const listElement = document.getElementById('predefined-classes-list');
     if (listElement) listElement.removeAttribute('aria-busy');
-    renderAll();
+    renderAll({ fullCatalog: true });
     if (simulatorAvailable) renderSimulator();
   };
 
@@ -423,11 +431,15 @@ async function initializeHub() {
       dataStatus.hidden = false;
       dataStatus.classList.add('is-error');
       dataStatus.textContent = '授業データの読み込みに失敗しました。ページを再読み込みしてください。';
+      if (typeof document.createElement === 'function') {
+        const reloadButton = document.createElement('button');
+        reloadButton.type = 'button';
+        reloadButton.className = 'data-status-reload-btn';
+        reloadButton.textContent = '再読み込み';
+        reloadButton.addEventListener('click', () => window.location.reload());
+        dataStatus.append(' ', reloadButton);
+      }
     }
-    // GitHub Pagesの初回読み込み遅延等による誤検知を防ぐため、3秒待機してからアラートを表示する。
-    setTimeout(() => {
-      alert('授業データの読み込みに失敗しました。ページを再読み込みしてください。');
-    }, 3000);
   }
 }
 

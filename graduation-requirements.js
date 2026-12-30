@@ -195,6 +195,12 @@
 
   const sum = (courses) => courses.reduce((total, course) => total + course.credits, 0);
 
+  const filterKnownCourseIds = (courseIds, courses) => {
+    if (!Array.isArray(courseIds) || !Array.isArray(courses)) return [];
+    const knownIds = new Set(courses.map((course) => course?.id).filter(isNonEmptyString));
+    return [...new Set(courseIds.filter((id) => isNonEmptyString(id) && knownIds.has(id)))];
+  };
+
   // Requirement detail views use the exact same metadata predicates as the
   // analyzer, but return IDs instead of duplicating any graduation thresholds.
   const buildRequirementDetails = (courseIds, courses, definition) => {
@@ -440,6 +446,7 @@
     validateRequirementsDefinition,
     validateCourses,
     validateRequirementsAgainstCourses,
+    filterKnownCourseIds,
     analyzeGraduationRequirements,
     buildRequirementDetails,
   };

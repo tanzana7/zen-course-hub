@@ -55,15 +55,3 @@ test('phase 4 keeps PDF-only subjects explicit instead of inventing IDs', () => 
   assert.ok(definition.pdfOnlySubjects.includes('日本文学Ⅱ'));
   for (const subject of definition.pdfOnlySubjects) assert.equal(typeof subject, 'string');
 });
-
-test('phase 4 implementation consumes placement confidence and the PDF legend', () => {
-  const app = require('./helpers/hub-source.cjs').readHubSource();
-  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
-  assert.match(app, /coursePlacements/);
-  assert.match(app, /officialConfidence/);
-  assert.match(app, /visual-tile-72dpi|structure-fallback/);
-  assert.match(index, /curriculum-map-legend/);
-  assert.match(css, /curriculum-credit-key/);
-  assert.match(css, /is-provisional/);
-});

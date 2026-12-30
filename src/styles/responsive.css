@@ -571,15 +571,15 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
 @media screen and (max-width: 768px) {
   html,
   body {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   body {
-    margin: 0 !important;
-    padding: 0 12px 80px !important;
+    margin: 0;
+    padding: 0 12px 80px;
   }
 
   .sticky-controls,
@@ -590,95 +590,92 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
   .right-column,
   .predefined-classes-section,
   .class-item {
-    box-sizing: border-box !important;
-    min-width: 0 !important;
+    box-sizing: border-box;
+    min-width: 0;
   }
 
   .sticky-controls,
   .app-title-row {
-    width: 100% !important;
-    max-width: 100% !important;
+    width: 100%;
+    max-width: 100%;
   }
 
   .app-title-row {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .top-credit-gauge {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .input-area {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 0 18px !important;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 18px;
   }
 
   #search-bar {
-    grid-column: 1 / -1 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .input-area > #analysis-btn {
-    grid-column: 1 / -1 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .input-area select {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .main-container {
-    display: flex !important;
-    flex-direction: column !important;
-    grid-template-columns: none !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    gap: 24px !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 24px;
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .right-column,
   .left-column {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    flex: 0 0 100% !important;
-    flex-basis: 100% !important;
-    position: static !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    transform: none !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    align-self: stretch !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 0 100%;
+    flex-basis: 100%;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    margin-left: 0;
+    margin-right: 0;
+    align-self: stretch;
   }
 
   .right-column {
-    order: 1 !important;
+    order: 1;
     /* モバイルでは「使い方」ボタンをフロー内配置に変えたため、固定ボタンが
        コンテンツに被ることはない。右列は従来どおり全文を流しで表示する。 */
-    max-height: none !important;
-    overflow-y: visible !important;
+    max-height: none;
+    overflow-y: visible;
   }
 
   .left-column {
-    order: 2 !important;
+    order: 2;
   }
 
   .predefined-classes-section,
@@ -689,9 +686,9 @@ body.curriculum-tree-explorer-mode #curriculum-tree-close {
   .class-item,
   .class-detail,
   .difficulty-section {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .class-info,
